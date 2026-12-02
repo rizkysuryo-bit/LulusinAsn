@@ -2050,6 +2050,35 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Pangkas Kelebihan Soal (Admin) -->
+  <div id="modal-trim-excess" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="animate-modal bg-white border-2 border-[#F43F5E] rounded-2xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+        <span class="w-10 h-10 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] flex items-center justify-center shrink-0">
+          <i data-lucide="scissors" class="w-5 h-5"></i>
+        </span>
+        <div>
+          <h3 class="text-base font-extrabold text-[#0F172A]">Pangkas Kelebihan Soal?</h3>
+          <p id="trim-excess-pkg-name" class="text-[11px] text-slate-500">Paket Try Out</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+        Tindakan ini akan menghapus <strong>butir soal paling baru</strong> dari tabel <code>bank_soal</code> Supabase pada subtes yang melebihi kuota hingga jumlahnya pas sesuai batas kuota paket:
+      </p>
+
+      <div id="trim-excess-summary" class="mt-3 p-3.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#0F172A] space-y-1.5 font-semibold"></div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-trim-excess')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Batal</button>
+        <button id="btn-confirm-trim-excess" type="button" onclick="confirmTrimExcessQuestions()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition disabled:opacity-60">
+          <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+          <span>Ya, Pangkas Sekarang</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Konfirmasi Hapus Pengguna Permanen -->
   <div id="modal-delete-user" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-6">
@@ -4368,11 +4397,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         capGrid.innerHTML = `<div class="col-span-full p-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">Belum ada paket TO di tabel Supabase <code>paket_to</code>.</div>`;
       } else {
         capGrid.innerHTML = store.packages.map(pkg => {
-          const qs = store.questions.filter(q => q.pkgId === pkg.id);
-          const cTwk = qs.filter(q => q.subtes === 'TWK').length;
-          const cTiu = qs.filter(q => q.subtes === 'TIU').length;
-          const cTkp = qs.filter(q => q.subtes === 'TKP').length;
-          const pct = Math.min(100, Math.round((qs.length / pkg.totalTarget) * 100));
+          const capQ = getPackageQuotaState(pkg.id);
+          const cTwk = capQ.TWK.used;
+          const cTiu = capQ.TIU.used;
+          const cTkp = capQ.TKP.used;
+          const pct = Math.min(100, Math.round((capQ.totalUsed / Math.max(1, capQ.totalLimit)) * 100));
 
           return `
             <div class="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4">
@@ -4386,14 +4415,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 </span>
               </div>
               <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl font-extrabold text-[#0F172A]">${qs.length} / ${pkg.totalTarget}</span>
+                <span class="text-2xl font-extrabold text-[#0F172A]">${capQ.totalUsed} / ${capQ.totalLimit}</span>
                 <span class="text-xs text-slate-500">Butir Soal CAT</span>
               </div>
               <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden my-3">
                 <div class="h-full bg-[#0F172A] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
               </div>
               <div class="inline-block px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-                TWK: ${cTwk}/${pkg.twkTarget} Soal | TIU: ${cTiu}/${pkg.tiuTarget} Soal | TKP: ${cTkp}/${pkg.tkpTarget} Soal
+                TWK: ${cTwk}/${capQ.TWK.limit} Soal | TIU: ${cTiu}/${capQ.TIU.limit} Soal | TKP: ${cTkp}/${capQ.TKP.limit} Soal
               </div>
               <button type="button" onclick="openBankForPackage('${escapeHtml(pkg.id)}')" class="mt-3 pt-3 border-t border-slate-200 w-full flex items-center justify-between text-xs font-bold text-[#0F172A] hover:text-[#F43F5E] transition">
                 <span>Kelola &amp; Edit Soal ${escapeHtml(pkg.short)}</span>
@@ -4419,30 +4448,90 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     // =========================================================================
     // HELPER KUOTA DINAMIS REAL-TIME PER PAKET TO & SUBTES (TWK, TIU, TKP)
     // =========================================================================
+    function normalizeSubtes(item) {
+      return String(item?.subtes ?? item?.kategori ?? item?.subtest ?? '').trim().toUpperCase();
+    }
+
+    function getKuotaPaket(paket) {
+      if (!paket) return { twk: 0, tiu: 0, tkp: 0, total: 0 };
+      const isMini = String(paket.id || '').toLowerCase() === 'mini-to'
+        || Boolean(paket.free)
+        || Boolean(paket.gratis)
+        || String(paket.name || paket.nama_paket || '').toLowerCase().includes('mini');
+
+      const pickNum = (vals, fallback) => {
+        for (const v of vals) {
+          if (v !== undefined && v !== null && v !== '' && !isNaN(Number(v)) && Number(v) > 0) {
+            return Number(v);
+          }
+        }
+        return fallback;
+      };
+
+      const twk = pickNum([paket.kuota_twk, paket.twkTarget, paket.twk], isMini ? 6 : 35);
+      const tiu = pickNum([paket.kuota_tiu, paket.tiuTarget, paket.tiu], isMini ? 6 : 30);
+      const tkp = pickNum([paket.kuota_tkp, paket.tkpTarget, paket.tkp], isMini ? 8 : 45);
+      return { twk, tiu, tkp, total: twk + tiu + tkp };
+    }
+
     function getPackageQuotaState(pkgId, customQuestionsList = null) {
       const pkg = store.packages.find(p => p.id === pkgId) || null;
       const sourceList = Array.isArray(customQuestionsList)
         ? customQuestionsList
-        : store.questions.filter(q => q.pkgId === pkgId);
+        : store.questions.filter(q => String(q.pkgId ?? q.paket_id ?? '') === String(pkgId));
 
-      const twkLimit = Number(pkg?.twkTarget ?? 0);
-      const tiuLimit = Number(pkg?.tiuTarget ?? 0);
-      const tkpLimit = Number(pkg?.tkpTarget ?? 0);
+      const k = getKuotaPaket(pkg);
+      const twkLimit = k.twk;
+      const tiuLimit = k.tiu;
+      const tkpLimit = k.tkp;
 
-      const twkUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TWK').length;
-      const tiuUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TIU').length;
-      const tkpUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TKP').length;
+      const twkUsed = sourceList.filter(q => normalizeSubtes(q) === 'TWK').length;
+      const tiuUsed = sourceList.filter(q => normalizeSubtes(q) === 'TIU').length;
+      const tkpUsed = sourceList.filter(q => normalizeSubtes(q) === 'TKP').length;
 
-      const TWK = { limit: twkLimit, used: twkUsed, remaining: Math.max(0, twkLimit - twkUsed), full: twkLimit > 0 && twkUsed >= twkLimit };
-      const TIU = { limit: tiuLimit, used: tiuUsed, remaining: Math.max(0, tiuLimit - tiuUsed), full: tiuLimit > 0 && tiuUsed >= tiuLimit };
-      const TKP = { limit: tkpLimit, used: tkpUsed, remaining: Math.max(0, tkpLimit - tkpUsed), full: tkpLimit > 0 && tkpUsed >= tkpLimit };
+      const TWK = {
+        limit: twkLimit,
+        used: twkUsed,
+        remaining: Math.max(0, twkLimit - twkUsed),
+        excess: Math.max(0, twkUsed - twkLimit),
+        full: twkLimit > 0 && twkUsed >= twkLimit
+      };
+      const TIU = {
+        limit: tiuLimit,
+        used: tiuUsed,
+        remaining: Math.max(0, tiuLimit - tiuUsed),
+        excess: Math.max(0, tiuUsed - tiuLimit),
+        full: tiuLimit > 0 && tiuUsed >= tiuLimit
+      };
+      const TKP = {
+        limit: tkpLimit,
+        used: tkpUsed,
+        remaining: Math.max(0, tkpLimit - tkpUsed),
+        excess: Math.max(0, tkpUsed - tkpLimit),
+        full: tkpLimit > 0 && tkpUsed >= tkpLimit
+      };
 
-      const totalLimit = twkLimit + tiuLimit + tkpLimit;
+      const totalLimit = k.total;
       const totalUsed = twkUsed + tiuUsed + tkpUsed;
       const totalRemaining = TWK.remaining + TIU.remaining + TKP.remaining;
+      const totalExcess = TWK.excess + TIU.excess + TKP.excess;
+      const hasExcess = totalExcess > 0;
       const allFull = Boolean(pkg) && TWK.full && TIU.full && TKP.full;
 
-      return { pkg, TWK, TIU, TKP, totalLimit, totalUsed, totalRemaining, allFull };
+      return {
+        pkg,
+        kuota: { TWK: twkLimit, TIU: tiuLimit, TKP: tkpLimit, total: totalLimit },
+        terisi: { TWK: twkUsed, TIU: tiuUsed, TKP: tkpUsed, total: totalUsed },
+        TWK,
+        TIU,
+        TKP,
+        totalLimit,
+        totalUsed,
+        totalRemaining,
+        totalExcess,
+        hasExcess,
+        allFull
+      };
     }
 
     async function fetchFreshPackageQuotaState(pkgId) {
@@ -4450,7 +4539,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         try {
           const { data, error } = await db
             .from('bank_soal')
-            .select('id, subtes')
+            .select('id, subtes, paket_id')
             .eq('paket_id', pkgId);
           if (!error && Array.isArray(data)) {
             return getPackageQuotaState(pkgId, data);
@@ -4464,7 +4553,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
     function updateAiQuotaUiState() {
       const quota = getPackageQuotaState(activeAdminBankPkg);
-      const subtes = document.getElementById('ai-gen-subtes')?.value || 'TIU';
+      const subtes = String(document.getElementById('ai-gen-subtes')?.value || 'TIU').trim().toUpperCase();
       const reqCount = Number(document.getElementById('ai-gen-count')?.value || 1);
       const banner = document.getElementById('ai-quota-banner');
       const hint = document.getElementById('ai-quota-hint');
@@ -4480,19 +4569,19 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         btnText.textContent = 'Kuota Paket Sudah Penuh (100%)';
         if (banner) {
           banner.className = 'p-3 rounded-xl text-xs font-semibold bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]';
-          banner.textContent = `Seluruh kuota soal (TWK, TIU, TKP) pada paket ${quota.pkg.name} sudah penuh (${quota.totalUsed}/${quota.totalLimit}). Hapus soal lama jika ingin men-generate soal baru.`;
+          banner.textContent = `Seluruh kuota soal (TWK, TIU, TKP) pada paket ${quota.pkg.name} sudah penuh (${quota.totalUsed}/${quota.totalLimit}). Hapus atau pangkas kelebihan soal jika ingin men-generate soal baru.`;
           banner.classList.remove('hidden');
         }
         if (hint) hint.textContent = 'Penambahan soal AI dikunci karena seluruh subtes pada paket ini sudah 100% terisi.';
       } else if (subInfo.remaining <= 0) {
         btn.disabled = true;
-        btnText.textContent = `Kuota ${subtes} Sudah Penuh`;
+        btnText.textContent = `Kuota ${subtes} Sudah Penuh (${subInfo.used}/${subInfo.limit})`;
         if (banner) {
           banner.className = 'p-3 rounded-xl text-xs font-semibold bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]';
-          banner.textContent = `Kuota subtes ${subtes} pada ${quota.pkg.name} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia.`;
+          banner.textContent = `Kuota subtes ${subtes} pada ${quota.pkg.name} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia${subInfo.excess > 0 ? ' atau klik Pangkas Kelebihan Soal di atas' : ''}.`;
           banner.classList.remove('hidden');
         }
-        if (hint) hint.textContent = `Subtes ${subtes} sudah mencapai batas maksimal (${subInfo.limit} soal).`;
+        if (hint) hint.textContent = `Subtes ${subtes} sudah mencapai batas maksimal (${subInfo.used}/${subInfo.limit} soal).`;
       } else {
         btn.disabled = false;
         btnText.textContent = 'Generate Soal AI ke Paket Ini';
@@ -4545,6 +4634,91 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       updateAiQuotaUiState();
     }
 
+    function openTrimExcessModal() {
+      const quota = getPackageQuotaState(activeAdminBankPkg);
+      if (!quota.pkg || !quota.hasExcess) {
+        showToast('Tidak ada kelebihan kuota soal pada paket ini.');
+        return;
+      }
+
+      document.getElementById('trim-excess-pkg-name').textContent = quota.pkg.name;
+      const lines = ['TWK', 'TIU', 'TKP']
+        .filter(sub => quota[sub].excess > 0)
+        .map(sub => {
+          const info = quota[sub];
+          return `<div class="flex items-center justify-between gap-2">
+            <span>Subtes ${sub}: <strong class="text-[#F43F5E]">${info.used}/${info.limit}</strong></span>
+            <span class="px-2 py-0.5 rounded bg-white border border-[#FECDD3] text-[#F43F5E] text-[11px]">Hapus ${info.excess} soal terbaru → ${info.limit}/${info.limit}</span>
+          </div>`;
+        });
+
+      document.getElementById('trim-excess-summary').innerHTML = lines.join('');
+      openModal('modal-trim-excess');
+    }
+
+    async function confirmTrimExcessQuestions() {
+      if (!db || !activeAdminBankPkg) return;
+      const btn = document.getElementById('btn-confirm-trim-excess');
+      setButtonLoading(btn, true, 'Memangkas soal...', false);
+
+      try {
+        const pkg = store.packages.find(p => p.id === activeAdminBankPkg);
+        const k = getKuotaPaket(pkg);
+
+        // Ambil seluruh soal paket ini dari Supabase, urut paling baru dulu (created_at DESC)
+        const { data: rows, error: fetchErr } = await db
+          .from('bank_soal')
+          .select('id, subtes, created_at')
+          .eq('paket_id', activeAdminBankPkg)
+          .order('created_at', { ascending: false });
+
+        if (fetchErr) throw fetchErr;
+
+        const limits = { TWK: k.twk, TIU: k.tiu, TKP: k.tkp };
+        const idsToDelete = [];
+        const trimmedBySub = [];
+
+        for (const sub of ['TWK', 'TIU', 'TKP']) {
+          const subRows = (rows || []).filter(r => normalizeSubtes(r) === sub);
+          const excess = subRows.length - limits[sub];
+          if (excess > 0) {
+            const newestExcessIds = subRows.slice(0, excess).map(r => r.id);
+            idsToDelete.push(...newestExcessIds);
+            trimmedBySub.push(`${sub}: -${excess}`);
+          }
+        }
+
+        if (idsToDelete.length === 0) {
+          closeModal('modal-trim-excess');
+          showToast('Jumlah soal sudah sesuai kuota, tidak ada yang perlu dipangkas.');
+          return;
+        }
+
+        const { error: delErr } = await db
+          .from('bank_soal')
+          .delete()
+          .in('id', idsToDelete);
+
+        if (delErr) throw delErr;
+
+        const deleteSet = new Set(idsToDelete.map(String));
+        store.questions = store.questions.filter(q => !deleteSet.has(String(q.id)));
+
+        closeModal('modal-trim-excess');
+        renderAdminWorkspace();
+        if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
+          renderBankPreviewModal();
+        }
+        showToast(`Berhasil memangkas ${idsToDelete.length} kelebihan soal (${trimmedBySub.join(', ')}). Kuota kini pas!`);
+      } catch (err) {
+        console.error('Trim excess questions error:', err);
+        showToast('Gagal memangkas kelebihan soal: ' + (err.message || err));
+      } finally {
+        setButtonLoading(btn, false);
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
     function renderAdminBankSection() {
       if (!store.packages.some(p => p.id === activeAdminBankPkg)) {
         activeAdminBankPkg = store.packages[0]?.id || '';
@@ -4552,16 +4726,13 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
       document.getElementById('adm-bank-tabs').innerHTML = store.packages.map(pkg => {
         const active = pkg.id === activeAdminBankPkg;
-        const qs = store.questions.filter(q => q.pkgId === pkg.id);
-        const cTwk = qs.filter(q => q.subtes === 'TWK').length;
-        const cTiu = qs.filter(q => q.subtes === 'TIU').length;
-        const cTkp = qs.filter(q => q.subtes === 'TKP').length;
+        const tabQuota = getPackageQuotaState(pkg.id);
         return `
           <button type="button" onclick="selectAdminBankPkg('${escapeHtml(pkg.id)}')" class="px-4 py-2.5 rounded-xl text-left transition ${
             active ? 'bg-[#0F172A] text-white' : 'bg-[#F8FAFC] text-slate-600 border border-slate-200 hover:text-[#0F172A]'
           }">
             <div class="text-xs font-bold">${escapeHtml(pkg.short)}</div>
-            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'}">TWK: ${cTwk}/${pkg.twkTarget} | TIU: ${cTiu}/${pkg.tiuTarget} | TKP: ${cTkp}/${pkg.tkpTarget}</div>
+            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'}">TWK: ${tabQuota.TWK.used}/${tabQuota.TWK.limit} | TIU: ${tabQuota.TIU.used}/${tabQuota.TIU.limit} | TKP: ${tabQuota.TKP.used}/${tabQuota.TKP.limit}</div>
           </button>
         `;
       }).join('');
@@ -4581,11 +4752,18 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const cTwk = quota.TWK.used;
       const cTiu = quota.TIU.used;
       const cTkp = quota.TKP.used;
-      const pct = Math.min(100, Math.round((qs.length / pkg.totalTarget) * 100));
+      const pct = Math.min(100, Math.round((qs.length / Math.max(1, quota.totalLimit)) * 100));
 
-      const subBadgeClass = (isFull) => isFull
-        ? 'px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]'
-        : 'px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]';
+      const subBadgeClass = (info) => info.excess > 0
+        ? 'px-2.5 py-1 rounded-lg bg-[#F43F5E] text-white border border-[#F43F5E]'
+        : (info.full
+          ? 'px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]'
+          : 'px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]');
+
+      const excessDetails = ['TWK', 'TIU', 'TKP']
+        .filter(s => quota[s].excess > 0)
+        .map(s => `${s}: ${quota[s].used}/${quota[s].limit} (+${quota[s].excess})`)
+        .join(' • ');
 
       quotaCard.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4595,23 +4773,35 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               ${pkg.free ? 'Diagnostik Gratis' : escapeHtml(pkg.kategori || 'SKD Lengkap')}
             </span>
           </div>
-          <div class="text-xs font-bold text-[#0F172A]">Terisi: ${qs.length} dari ${pkg.totalTarget} Soal (${pct}%)</div>
+          <div class="text-xs font-bold text-[#0F172A]">Terisi: ${qs.length} dari ${quota.totalLimit} Soal (${pct}%)</div>
         </div>
         <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-3">
           <div class="h-full bg-[#F43F5E] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span class="${subBadgeClass(quota.TWK.full)}">TWK: ${cTwk}/${pkg.twkTarget}${quota.TWK.full ? ' • Penuh' : ''}</span>
-            <span class="${subBadgeClass(quota.TIU.full)}">TIU: ${cTiu}/${pkg.tiuTarget}${quota.TIU.full ? ' • Penuh' : ''}</span>
-            <span class="${subBadgeClass(quota.TKP.full)}">TKP: ${cTkp}/${pkg.tkpTarget}${quota.TKP.full ? ' • Penuh' : ''}</span>
-            <span class="px-3 py-1 rounded-lg bg-[#0F172A] text-white">Total: ${qs.length}/${pkg.totalTarget}</span>
+            <span class="${subBadgeClass(quota.TWK)}">TWK: ${cTwk}/${quota.TWK.limit}${quota.TWK.excess > 0 ? ' • Lewat Kuota' : (quota.TWK.full ? ' • Penuh' : '')}</span>
+            <span class="${subBadgeClass(quota.TIU)}">TIU: ${cTiu}/${quota.TIU.limit}${quota.TIU.excess > 0 ? ' • Lewat Kuota' : (quota.TIU.full ? ' • Penuh' : '')}</span>
+            <span class="${subBadgeClass(quota.TKP)}">TKP: ${cTkp}/${quota.TKP.limit}${quota.TKP.excess > 0 ? ' • Lewat Kuota' : (quota.TKP.full ? ' • Penuh' : '')}</span>
+            <span class="px-3 py-1 rounded-lg bg-[#0F172A] text-white">Total: ${qs.length}/${quota.totalLimit}</span>
           </div>
           <button type="button" onclick="openBankPreviewModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
             <span>Preview &amp; Kelola Soal (${qs.length})</span>
           </button>
         </div>
+        ${quota.hasExcess ? `
+          <div class="mt-3 p-3.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-2 text-xs font-semibold text-[#F43F5E]">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <span>Kelebihan kuota terdeteksi (${escapeHtml(excessDetails)}). Pangkas soal paling baru agar jumlah soal pas sesuai kuota paket.</span>
+            </div>
+            <button type="button" onclick="openTrimExcessModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+              <span>Pangkas Kelebihan Soal</span>
+            </button>
+          </div>
+        ` : ''}
         ${quota.allFull ? `
           <div class="mt-3 p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] flex items-center gap-2">
             <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
@@ -5285,11 +5475,16 @@ Keluarkan HANYA JSON valid dengan format persis:
           throw new Error('Tidak ada soal yang berhasil dibaca. Pastikan format file sesuai template.');
         }
 
-        // 2. Saring soal per subtes sesuai sisaKuota masing-masing (TWK, TIU, TKP)
-        const remainingMap = {
-          TWK: freshQuota.TWK.remaining,
-          TIU: freshQuota.TIU.remaining,
-          TKP: freshQuota.TKP.remaining
+        // 2. Saring soal per subtes sesuai kuota berjalan (terisiTWK, terisiTIU, terisiTKP)
+        const terisiBerjalan = {
+          TWK: freshQuota.TWK.used,
+          TIU: freshQuota.TIU.used,
+          TKP: freshQuota.TKP.used
+        };
+        const batasKuota = {
+          TWK: freshQuota.TWK.limit,
+          TIU: freshQuota.TIU.limit,
+          TKP: freshQuota.TKP.limit
         };
         const acceptedBySub = { TWK: 0, TIU: 0, TKP: 0 };
         const rejectedBySub = { TWK: 0, TIU: 0, TKP: 0 };
@@ -5297,10 +5492,10 @@ Keluarkan HANYA JSON valid dengan format persis:
         let rejectedTotal = 0;
 
         for (const row of parsedRows) {
-          const sub = String(row.subtes || defaultSubtes).toUpperCase();
-          if ((remainingMap[sub] || 0) > 0) {
+          const sub = normalizeSubtes(row) || String(defaultSubtes).trim().toUpperCase();
+          if (terisiBerjalan[sub] < batasKuota[sub]) {
             allowedRows.push(row);
-            remainingMap[sub] -= 1;
+            terisiBerjalan[sub] += 1;
             acceptedBySub[sub] = (acceptedBySub[sub] || 0) + 1;
           } else {
             rejectedTotal += 1;
@@ -5496,15 +5691,16 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
 
       const quota = getPackageQuotaState(activeAdminBankPkg);
-      const subInfo = quota[subtes] || { limit: 0, used: 0, remaining: 0, full: false };
+      const normSub = String(subtes || 'TWK').trim().toUpperCase();
+      const subInfo = quota[normSub] || { limit: 0, used: 0, remaining: 0, full: false };
 
-      if (subInfo.full || subInfo.remaining <= 0) {
+      if (subInfo.used >= subInfo.limit || subInfo.remaining <= 0) {
         if (warnBox && warnText) {
-          warnText.textContent = `Kuota subtes ${subtes} pada paket ${quota.pkg?.name || ''} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia atau hapus soal lama terlebih dahulu.`;
+          warnText.textContent = `Kuota subtes ${normSub} pada paket ${quota.pkg?.name || ''} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia atau pangkas/hapus soal lama terlebih dahulu.`;
           warnBox.classList.remove('hidden');
         }
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Kuota Subtes Sudah Penuh';
+        submitBtn.textContent = `Kuota ${normSub} Sudah Penuh (${subInfo.used}/${subInfo.limit})`;
       } else {
         if (warnBox) warnBox.classList.add('hidden');
         submitBtn.disabled = false;
@@ -5587,13 +5783,13 @@ Keluarkan HANYA JSON valid dengan format persis:
       if (!db || !activeAdminBankPkg) return;
 
       const editId = document.getElementById('q-form-edit-id').value.trim();
-      const subtes = document.getElementById('q-form-subtes').value;
+      const subtes = String(document.getElementById('q-form-subtes').value || 'TWK').trim().toUpperCase();
 
       // Guard kode keras saat menambah soal baru (bukan edit): cek kuota real-time dari Supabase
       if (!editId) {
         const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
         const subInfo = freshQuota[subtes] || { limit: 0, used: 0, remaining: 0, full: true };
-        if (subInfo.full || subInfo.remaining <= 0) {
+        if (subInfo.used >= subInfo.limit || subInfo.remaining <= 0) {
           updateManualQuestionQuotaState();
           showToast(`Penyimpanan ditolak: Kuota subtes ${subtes} sudah penuh (${subInfo.used}/${subInfo.limit}).`);
           return;

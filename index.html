@@ -1178,7 +1178,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#0F172A] mb-1">Subtes</label>
-                <select id="ai-gen-subtes" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-[#0F172A] bg-white">
+                <select id="ai-gen-subtes" onchange="updateAiQuotaUiState()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-[#0F172A] bg-white">
                   <option value="TWK">Tes Wawasan Kebangsaan (TWK)</option>
                   <option value="TIU" selected>Tes Intelegensia Umum (TIU)</option>
                   <option value="TKP">Tes Karakteristik Pribadi (TKP)</option>
@@ -1186,7 +1186,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#0F172A] mb-1">Jumlah Soal</label>
-                <select id="ai-gen-count" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-[#0F172A] bg-white">
+                <select id="ai-gen-count" onchange="updateAiQuotaUiState()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-[#0F172A] bg-white">
                   <option value="1">1 Butir Soal</option>
                   <option value="3">3 Butir Soal</option>
                   <option value="5">5 Butir Soal</option>
@@ -1205,9 +1205,11 @@
               </div>
             </div>
 
+            <div id="ai-quota-banner" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
             <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-              <span class="text-[11px] text-slate-400">Soal AI akan dipratinjau terlebih dahulu sebelum disimpan resmi ke Supabase.</span>
-              <button id="btn-generate-ai" type="button" onclick="handleGenerateAiPreview()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-2 transition disabled:opacity-60">
+              <span id="ai-quota-hint" class="text-[11px] text-slate-400">Soal AI akan dipratinjau terlebih dahulu sebelum disimpan resmi ke Supabase.</span>
+              <button id="btn-generate-ai" type="button" onclick="handleGenerateAiPreview()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <i data-lucide="sparkles" class="w-4 h-4 text-[#F43F5E]"></i>
                 <span id="btn-generate-ai-text">Generate Soal AI ke Paket Ini</span>
               </button>
@@ -1250,17 +1252,19 @@
                 <span class="text-[11px] text-slate-500">(otomatis pakai kolom SUBTES jika ada di file)</span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <label class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5 transition">
+                <label id="btn-import-file-label" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5 transition">
                   <i data-lucide="upload" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
-                  <span>Unggah &amp; Impor File</span>
-                  <input type="file" accept=".docx,.xlsx,.xls,.csv,.txt" onchange="handleImportWordExcelFile(event)" class="hidden" />
+                  <span id="btn-import-file-text">Unggah &amp; Impor File</span>
+                  <input id="input-import-file" type="file" accept=".docx,.xlsx,.xls,.csv,.txt" onchange="handleImportWordExcelFile(event)" class="hidden" />
                 </label>
-                <button type="button" onclick="openAddQuestionModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1.5 transition">
+                <button id="btn-open-manual-add" type="button" onclick="openAddQuestionModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Input Manual</span>
+                  <span id="btn-open-manual-add-text">Input Manual</span>
                 </button>
               </div>
             </div>
+
+            <div id="import-quota-summary-box" class="hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
 
             <!-- Daftar Butir Soal Tersimpan pada Paket Aktif -->
             <div class="pt-2">
@@ -1902,6 +1906,11 @@
           </div>
         </div>
 
+        <div id="q-form-quota-warning" class="hidden p-3.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] flex items-start gap-2.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="q-form-quota-warning-text">Kuota subtes ini sudah penuh.</span>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-[#0F172A] mb-1">Pertanyaan Soal *</label>
           <textarea id="q-form-prompt" rows="3" required placeholder="Tuliskan teks pertanyaan soal di sini..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]"></textarea>
@@ -1944,7 +1953,7 @@
 
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-add-question')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600">Batal</button>
-          <button id="q-modal-submit-btn" type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48]">Simpan Soal</button>
+          <button id="q-modal-submit-btn" type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] transition disabled:opacity-50 disabled:cursor-not-allowed">Simpan Soal</button>
         </div>
       </form>
     </div>
@@ -1976,9 +1985,9 @@
       <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
         <span id="preview-q-modal-footer-info" class="text-xs font-semibold text-slate-500">Total 0 butir soal</span>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="openAddQuestionModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1.5 transition">
+          <button id="btn-preview-add-soal" type="button" onclick="openAddQuestionModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Tambah Soal</span>
+            <span id="btn-preview-add-soal-text">Tambah Soal</span>
           </button>
           <button type="button" onclick="closeModal('modal-preview-questions')" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
             Tutup Pratinjau
@@ -4407,6 +4416,135 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       switchAdminMenu('bank');
     }
 
+    // =========================================================================
+    // HELPER KUOTA DINAMIS REAL-TIME PER PAKET TO & SUBTES (TWK, TIU, TKP)
+    // =========================================================================
+    function getPackageQuotaState(pkgId, customQuestionsList = null) {
+      const pkg = store.packages.find(p => p.id === pkgId) || null;
+      const sourceList = Array.isArray(customQuestionsList)
+        ? customQuestionsList
+        : store.questions.filter(q => q.pkgId === pkgId);
+
+      const twkLimit = Number(pkg?.twkTarget ?? 0);
+      const tiuLimit = Number(pkg?.tiuTarget ?? 0);
+      const tkpLimit = Number(pkg?.tkpTarget ?? 0);
+
+      const twkUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TWK').length;
+      const tiuUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TIU').length;
+      const tkpUsed = sourceList.filter(q => String(q.subtes || '').toUpperCase() === 'TKP').length;
+
+      const TWK = { limit: twkLimit, used: twkUsed, remaining: Math.max(0, twkLimit - twkUsed), full: twkLimit > 0 && twkUsed >= twkLimit };
+      const TIU = { limit: tiuLimit, used: tiuUsed, remaining: Math.max(0, tiuLimit - tiuUsed), full: tiuLimit > 0 && tiuUsed >= tiuLimit };
+      const TKP = { limit: tkpLimit, used: tkpUsed, remaining: Math.max(0, tkpLimit - tkpUsed), full: tkpLimit > 0 && tkpUsed >= tkpLimit };
+
+      const totalLimit = twkLimit + tiuLimit + tkpLimit;
+      const totalUsed = twkUsed + tiuUsed + tkpUsed;
+      const totalRemaining = TWK.remaining + TIU.remaining + TKP.remaining;
+      const allFull = Boolean(pkg) && TWK.full && TIU.full && TKP.full;
+
+      return { pkg, TWK, TIU, TKP, totalLimit, totalUsed, totalRemaining, allFull };
+    }
+
+    async function fetchFreshPackageQuotaState(pkgId) {
+      if (db && pkgId) {
+        try {
+          const { data, error } = await db
+            .from('bank_soal')
+            .select('id, subtes')
+            .eq('paket_id', pkgId);
+          if (!error && Array.isArray(data)) {
+            return getPackageQuotaState(pkgId, data);
+          }
+        } catch (err) {
+          // Fallback ke state memori jika offline/gagal query
+        }
+      }
+      return getPackageQuotaState(pkgId);
+    }
+
+    function updateAiQuotaUiState() {
+      const quota = getPackageQuotaState(activeAdminBankPkg);
+      const subtes = document.getElementById('ai-gen-subtes')?.value || 'TIU';
+      const reqCount = Number(document.getElementById('ai-gen-count')?.value || 1);
+      const banner = document.getElementById('ai-quota-banner');
+      const hint = document.getElementById('ai-quota-hint');
+      const btn = document.getElementById('btn-generate-ai');
+      const btnText = document.getElementById('btn-generate-ai-text');
+
+      if (!quota.pkg || !btn || !btnText) return;
+
+      const subInfo = quota[subtes] || { limit: 0, used: 0, remaining: 0, full: false };
+
+      if (quota.allFull) {
+        btn.disabled = true;
+        btnText.textContent = 'Kuota Paket Sudah Penuh (100%)';
+        if (banner) {
+          banner.className = 'p-3 rounded-xl text-xs font-semibold bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]';
+          banner.textContent = `Seluruh kuota soal (TWK, TIU, TKP) pada paket ${quota.pkg.name} sudah penuh (${quota.totalUsed}/${quota.totalLimit}). Hapus soal lama jika ingin men-generate soal baru.`;
+          banner.classList.remove('hidden');
+        }
+        if (hint) hint.textContent = 'Penambahan soal AI dikunci karena seluruh subtes pada paket ini sudah 100% terisi.';
+      } else if (subInfo.remaining <= 0) {
+        btn.disabled = true;
+        btnText.textContent = `Kuota ${subtes} Sudah Penuh`;
+        if (banner) {
+          banner.className = 'p-3 rounded-xl text-xs font-semibold bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]';
+          banner.textContent = `Kuota subtes ${subtes} pada ${quota.pkg.name} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia.`;
+          banner.classList.remove('hidden');
+        }
+        if (hint) hint.textContent = `Subtes ${subtes} sudah mencapai batas maksimal (${subInfo.limit} soal).`;
+      } else {
+        btn.disabled = false;
+        btnText.textContent = 'Generate Soal AI ke Paket Ini';
+        if (banner) {
+          if (reqCount > subInfo.remaining) {
+            banner.className = 'p-3 rounded-xl text-xs font-semibold bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]';
+            banner.textContent = `Sisa kuota subtes ${subtes} tinggal ${subInfo.remaining} butir (${subInfo.used}/${subInfo.limit}). Permintaan ${reqCount} soal akan otomatis dibatasi maksimal ${subInfo.remaining} soal.`;
+            banner.classList.remove('hidden');
+          } else {
+            banner.classList.add('hidden');
+          }
+        }
+        if (hint) hint.textContent = `Sisa kuota ${subtes}: ${subInfo.remaining} dari ${subInfo.limit} soal. Soal AI dipratinjau dulu sebelum disimpan.`;
+      }
+    }
+
+    function updateBankFullLockoutUi() {
+      const quota = getPackageQuotaState(activeAdminBankPkg);
+      const isAllFull = quota.allFull;
+
+      // Kunci tombol Input Manual
+      const btnManual = document.getElementById('btn-open-manual-add');
+      const btnManualText = document.getElementById('btn-open-manual-add-text');
+      if (btnManual) {
+        btnManual.disabled = isAllFull;
+        if (btnManualText) btnManualText.textContent = isAllFull ? 'Kuota Paket Penuh' : 'Input Manual';
+      }
+
+      // Kunci tombol Tambah Soal pada modal Preview
+      const btnPreviewAdd = document.getElementById('btn-preview-add-soal');
+      const btnPreviewAddText = document.getElementById('btn-preview-add-soal-text');
+      if (btnPreviewAdd) {
+        btnPreviewAdd.disabled = isAllFull;
+        if (btnPreviewAddText) btnPreviewAddText.textContent = isAllFull ? 'Kuota Paket Penuh' : 'Tambah Soal';
+      }
+
+      // Kunci tombol Upload / Import Word & Excel
+      const impLabel = document.getElementById('btn-import-file-label');
+      const impInput = document.getElementById('input-import-file');
+      const impText = document.getElementById('btn-import-file-text');
+      if (impInput) impInput.disabled = isAllFull;
+      if (impLabel) {
+        impLabel.classList.toggle('opacity-50', isAllFull);
+        impLabel.classList.toggle('cursor-not-allowed', isAllFull);
+        impLabel.classList.toggle('pointer-events-none', isAllFull);
+        impLabel.classList.toggle('cursor-pointer', !isAllFull);
+      }
+      if (impText) impText.textContent = isAllFull ? 'Kuota Paket Penuh (100%)' : 'Unggah & Impor File';
+
+      updateAiQuotaUiState();
+    }
+
     function renderAdminBankSection() {
       if (!store.packages.some(p => p.id === activeAdminBankPkg)) {
         activeAdminBankPkg = store.packages[0]?.id || '';
@@ -4439,10 +4577,15 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
 
       const qs = store.questions.filter(q => q.pkgId === activeAdminBankPkg);
-      const cTwk = qs.filter(q => q.subtes === 'TWK').length;
-      const cTiu = qs.filter(q => q.subtes === 'TIU').length;
-      const cTkp = qs.filter(q => q.subtes === 'TKP').length;
+      const quota = getPackageQuotaState(activeAdminBankPkg, qs);
+      const cTwk = quota.TWK.used;
+      const cTiu = quota.TIU.used;
+      const cTkp = quota.TKP.used;
       const pct = Math.min(100, Math.round((qs.length / pkg.totalTarget) * 100));
+
+      const subBadgeClass = (isFull) => isFull
+        ? 'px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]'
+        : 'px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]';
 
       quotaCard.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4459,9 +4602,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">TWK: ${cTwk}/${pkg.twkTarget}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">TIU: ${cTiu}/${pkg.tiuTarget}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">TKP: ${cTkp}/${pkg.tkpTarget}</span>
+            <span class="${subBadgeClass(quota.TWK.full)}">TWK: ${cTwk}/${pkg.twkTarget}${quota.TWK.full ? ' • Penuh' : ''}</span>
+            <span class="${subBadgeClass(quota.TIU.full)}">TIU: ${cTiu}/${pkg.tiuTarget}${quota.TIU.full ? ' • Penuh' : ''}</span>
+            <span class="${subBadgeClass(quota.TKP.full)}">TKP: ${cTkp}/${pkg.tkpTarget}${quota.TKP.full ? ' • Penuh' : ''}</span>
             <span class="px-3 py-1 rounded-lg bg-[#0F172A] text-white">Total: ${qs.length}/${pkg.totalTarget}</span>
           </div>
           <button type="button" onclick="openBankPreviewModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition">
@@ -4469,6 +4612,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             <span>Preview &amp; Kelola Soal (${qs.length})</span>
           </button>
         </div>
+        ${quota.allFull ? `
+          <div class="mt-3 p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] flex items-center gap-2">
+            <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+            <span>Kuota seluruh subtes (TWK, TIU, TKP) pada paket ini sudah 100% penuh. Penambahan soal baru dikunci; Anda tetap dapat mengedit atau menghapus soal yang ada.</span>
+          </div>
+        ` : ''}
       `;
 
       const previewLabelEl = document.getElementById('btn-open-bank-preview-label');
@@ -4506,11 +4655,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           </div>
         `).join('') + `</div>`;
       }
+
+      updateBankFullLockoutUi();
     }
 
     function selectAdminBankPkg(pkgId) {
       activeAdminBankPkg = pkgId;
       document.getElementById('ai-preview-box').classList.add('hidden');
+      document.getElementById('import-quota-summary-box')?.classList.add('hidden');
       renderAdminBankSection();
       if (window.lucide) lucide.createIcons();
     }
@@ -4667,13 +4819,33 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
 
       const subtes = document.getElementById('ai-gen-subtes').value;
-      const count = Number(document.getElementById('ai-gen-count').value || 1);
+      const requestedCount = Number(document.getElementById('ai-gen-count').value || 1);
       const topic = document.getElementById('ai-gen-topic').value.trim() || 'Kisi-Kisi Standar BKN 2026';
       const level = document.getElementById('ai-gen-level').value;
 
       const btn = document.getElementById('btn-generate-ai');
       const btnText = document.getElementById('btn-generate-ai-text');
       const box = document.getElementById('ai-preview-box');
+
+      // Cek kuota real-time dari Supabase sebelum memanggil Gemini AI
+      const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
+      const subQuota = freshQuota[subtes] || { limit: 0, used: 0, remaining: 0, full: true };
+      const sisaKuota = subQuota.remaining;
+
+      if (freshQuota.allFull || sisaKuota <= 0) {
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-white border border-[#FECDD3] text-xs text-[#F43F5E] font-semibold">
+            Proses diblokir: Kuota subtes ${escapeHtml(subtes)} pada paket ${escapeHtml(freshQuota.pkg?.name || '')} sudah penuh (${subQuota.used}/${subQuota.limit} soal).
+          </div>
+        `;
+        showToast(`Kuota subtes ${subtes} sudah penuh (${subQuota.used}/${subQuota.limit}).`);
+        updateAiQuotaUiState();
+        return;
+      }
+
+      const count = Math.min(requestedCount, sisaKuota);
+      const wasClamped = requestedCount > sisaKuota;
 
       btn.disabled = true;
       btnText.textContent = `Menghasilkan ${count} Soal Gemini...`;
@@ -4682,7 +4854,7 @@ Keluarkan HANYA JSON valid dengan format persis:
         <div class="py-6 text-center space-y-2">
           <div class="loader-ring mx-auto" style="width:32px;height:32px;border-width:3px;"></div>
           <div class="text-xs font-bold text-[#0F172A]">Sedang menyusun ${count} soal HOTS ${escapeHtml(subtes)} dengan Gemini AI...</div>
-          <div class="text-[11px] text-slate-500">Topik: ${escapeHtml(topic)}</div>
+          <div class="text-[11px] text-slate-500">Topik: ${escapeHtml(topic)}${wasClamped ? ` (dibatasi sesuai sisa kuota ${sisaKuota} soal)` : ''}</div>
         </div>
       `;
 
@@ -4729,18 +4901,25 @@ Keluarkan HANYA JSON valid dengan format persis:
           throw new Error('Respon AI kosong atau tidak menghasilkan daftar soal.');
         }
 
-        const generated = rawList
+        const normalizedAll = rawList
           .map(item => normalizeAiDraftItem(item, activeAdminBankPkg, subtes, topic))
           .filter(q => q.prompt);
+
+        // Batasi ketat agar hasil AI tidak pernah melebihi sisa kuota subtes
+        const generated = normalizedAll.slice(0, sisaKuota);
+        const trimmedCount = Math.max(0, normalizedAll.length - generated.length);
 
         pendingAiPreviewQuestions = generated;
 
         box.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-[#0F172A]">Pratinjau ${generated.length} Soal AI (${escapeHtml(level)})</div>
+            <div>
+              <div class="text-xs font-extrabold text-[#0F172A]">Pratinjau ${generated.length} Soal AI (${escapeHtml(level)})</div>
+              ${(wasClamped || trimmedCount > 0) ? `<div class="text-[11px] font-semibold text-[#F43F5E] mt-0.5">Dibatasi maksimal ${sisaKuota} soal sesuai sisa kuota ${escapeHtml(subtes)} (${subQuota.used}/${subQuota.limit}).</div>` : ''}
+            </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="discardAiPreview()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Batal</button>
-              <button type="button" onclick="commitAiPreviewQuestions()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#F43F5E] text-white hover:bg-[#E11D48]">Simpan Resmi ke Supabase</button>
+              <button id="btn-commit-ai-questions" type="button" onclick="commitAiPreviewQuestions()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#F43F5E] text-white hover:bg-[#E11D48] disabled:opacity-50">Simpan Resmi ke Supabase</button>
             </div>
           </div>
           <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
@@ -4778,8 +4957,7 @@ Keluarkan HANYA JSON valid dengan format persis:
           </div>
         `;
       } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Generate Soal AI ke Paket Ini';
+        updateAiQuotaUiState();
       }
     }
 
@@ -4791,7 +4969,35 @@ Keluarkan HANYA JSON valid dengan format persis:
     async function commitAiPreviewQuestions() {
       if (pendingAiPreviewQuestions.length === 0 || !db) return;
 
-      const rows = pendingAiPreviewQuestions.map(q => ({
+      const targetPkgId = pendingAiPreviewQuestions[0]?.pkgId || activeAdminBankPkg;
+      const freshQuota = await fetchFreshPackageQuotaState(targetPkgId);
+      const remMap = {
+        TWK: freshQuota.TWK.remaining,
+        TIU: freshQuota.TIU.remaining,
+        TKP: freshQuota.TKP.remaining
+      };
+
+      const allowedQuestions = [];
+      let rejectedCount = 0;
+
+      for (const q of pendingAiPreviewQuestions) {
+        const sub = String(q.subtes || 'TWK').toUpperCase();
+        if ((remMap[sub] || 0) > 0) {
+          allowedQuestions.push(q);
+          remMap[sub] -= 1;
+        } else {
+          rejectedCount += 1;
+        }
+      }
+
+      if (allowedQuestions.length === 0) {
+        showToast('Penyimpanan dibatalkan: Kuota subtes target sudah penuh.');
+        discardAiPreview();
+        renderAdminWorkspace();
+        return;
+      }
+
+      const rows = allowedQuestions.map(q => ({
         paket_id: q.pkgId,
         subtes: q.subtes,
         topik: q.topik,
@@ -4820,7 +5026,11 @@ Keluarkan HANYA JSON valid dengan format persis:
         pendingAiPreviewQuestions = [];
         document.getElementById('ai-preview-box').classList.add('hidden');
         renderAdminWorkspace();
-        showToast(`${rows.length} soal AI resmi disimpan ke Supabase!`);
+        if (rejectedCount > 0) {
+          showToast(`${rows.length} soal AI disimpan, ${rejectedCount} soal ditolak karena melebihi sisa kuota.`);
+        } else {
+          showToast(`${rows.length} soal AI resmi disimpan ke Supabase!`);
+        }
       } catch (err) {
         console.error('Commit AI error:', err);
         showToast('Gagal menyimpan soal AI ke Supabase: ' + (err.message || err));
@@ -5033,38 +5243,95 @@ Keluarkan HANYA JSON valid dengan format persis:
         return;
       }
 
+      const summaryBox = document.getElementById('import-quota-summary-box');
       const defaultSubtes = document.getElementById('import-default-subtes')?.value || 'TWK';
       const ext = file.name.split('.').pop().toLowerCase();
 
       try {
-        let rowsToInsert = [];
+        // 1. Cek kuota real-time dari Supabase sebelum memproses impor
+        const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
+        if (freshQuota.allFull) {
+          if (summaryBox) {
+            summaryBox.className = 'p-3.5 rounded-xl text-xs leading-relaxed bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] font-semibold';
+            summaryBox.textContent = `Impor ditolak: Seluruh kuota soal (TWK, TIU, TKP) pada paket ${freshQuota.pkg?.name || ''} sudah 100% penuh (${freshQuota.totalUsed}/${freshQuota.totalLimit}).`;
+            summaryBox.classList.remove('hidden');
+          }
+          showToast('Impor ditolak: Kuota paket TO ini sudah 100% penuh.');
+          return;
+        }
+
+        let parsedRows = [];
 
         if (ext === 'docx') {
           if (typeof mammoth === 'undefined') throw new Error('Library Mammoth.js belum termuat.');
           const buf = await file.arrayBuffer();
           const extracted = await mammoth.extractRawText({ arrayBuffer: buf });
-          rowsToInsert = parseWordRawText(extracted.value || '', defaultSubtes);
+          parsedRows = parseWordRawText(extracted.value || '', defaultSubtes);
         } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
           if (typeof XLSX === 'undefined') throw new Error('Library SheetJS belum termuat.');
           const buf = await file.arrayBuffer();
           const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
           const firstSheet = wb.Sheets[wb.SheetNames[0]];
           const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-          rowsToInsert = parseExcelJsonRows(jsonRows, defaultSubtes);
+          parsedRows = parseExcelJsonRows(jsonRows, defaultSubtes);
         } else if (ext === 'txt') {
           const txt = await file.text();
-          rowsToInsert = parseWordRawText(txt, defaultSubtes);
+          parsedRows = parseWordRawText(txt, defaultSubtes);
         } else {
           throw new Error('Format file tidak didukung. Gunakan .docx, .xlsx, .xls, atau .csv.');
         }
 
-        if (rowsToInsert.length === 0) {
+        if (parsedRows.length === 0) {
           throw new Error('Tidak ada soal yang berhasil dibaca. Pastikan format file sesuai template.');
+        }
+
+        // 2. Saring soal per subtes sesuai sisaKuota masing-masing (TWK, TIU, TKP)
+        const remainingMap = {
+          TWK: freshQuota.TWK.remaining,
+          TIU: freshQuota.TIU.remaining,
+          TKP: freshQuota.TKP.remaining
+        };
+        const acceptedBySub = { TWK: 0, TIU: 0, TKP: 0 };
+        const rejectedBySub = { TWK: 0, TIU: 0, TKP: 0 };
+        const allowedRows = [];
+        let rejectedTotal = 0;
+
+        for (const row of parsedRows) {
+          const sub = String(row.subtes || defaultSubtes).toUpperCase();
+          if ((remainingMap[sub] || 0) > 0) {
+            allowedRows.push(row);
+            remainingMap[sub] -= 1;
+            acceptedBySub[sub] = (acceptedBySub[sub] || 0) + 1;
+          } else {
+            rejectedTotal += 1;
+            rejectedBySub[sub] = (rejectedBySub[sub] || 0) + 1;
+          }
+        }
+
+        const rejectedDetail = ['TWK', 'TIU', 'TKP']
+          .filter(s => rejectedBySub[s] > 0)
+          .map(s => `${s}: ${rejectedBySub[s]}`)
+          .join(', ');
+
+        const acceptedDetail = ['TWK', 'TIU', 'TKP']
+          .filter(s => acceptedBySub[s] > 0)
+          .map(s => `${s}: ${acceptedBySub[s]}`)
+          .join(', ');
+
+        if (allowedRows.length === 0) {
+          const msg = `Impor ditolak: 0 soal masuk, ${rejectedTotal} soal dari "${file.name}" ditolak karena kuota subtes penuh (${rejectedDetail}).`;
+          if (summaryBox) {
+            summaryBox.className = 'p-3.5 rounded-xl text-xs leading-relaxed bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] font-semibold';
+            summaryBox.textContent = msg;
+            summaryBox.classList.remove('hidden');
+          }
+          showToast(msg);
+          return;
         }
 
         const { data: inserted, error } = await db
           .from('bank_soal')
-          .insert(rowsToInsert)
+          .insert(allowedRows)
           .select();
 
         if (error) throw error;
@@ -5073,7 +5340,23 @@ Keluarkan HANYA JSON valid dengan format persis:
         }
 
         renderAdminWorkspace();
-        showToast(`Berhasil mengimpor ${rowsToInsert.length} soal dari ${file.name} ke Supabase!`);
+
+        if (rejectedTotal > 0) {
+          const msg = `Ringkasan Impor (${file.name}): ${allowedRows.length} soal berhasil masuk (${acceptedDetail}) • ${rejectedTotal} soal ditolak karena kuota penuh (${rejectedDetail}).`;
+          if (summaryBox) {
+            summaryBox.className = 'p-3.5 rounded-xl text-xs leading-relaxed bg-[#FFF1F2] border border-[#FECDD3] text-[#0F172A]';
+            summaryBox.innerHTML = `<strong class="text-[#F43F5E]">Sebagian Soal Ditolak (Batas Kuota):</strong> <strong>${allowedRows.length} soal</strong> berhasil disimpan (${escapeHtml(acceptedDetail)}), sedangkan <strong class="text-[#F43F5E]">${rejectedTotal} soal ditolak</strong> karena kuota subtes penuh (${escapeHtml(rejectedDetail)}).`;
+            summaryBox.classList.remove('hidden');
+          }
+          showToast(msg);
+        } else {
+          if (summaryBox) {
+            summaryBox.className = 'p-3.5 rounded-xl text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+            summaryBox.innerHTML = `<strong>Impor Berhasil:</strong> ${allowedRows.length} soal dari <strong>${escapeHtml(file.name)}</strong> (${escapeHtml(acceptedDetail)}) berhasil disimpan ke Supabase.`;
+            summaryBox.classList.remove('hidden');
+          }
+          showToast(`Berhasil mengimpor ${allowedRows.length} soal dari ${file.name} ke Supabase!`);
+        }
       } catch (err) {
         console.error('Import file error:', err);
         showToast('Gagal mengimpor file: ' + (err.message || err));
@@ -5195,7 +5478,48 @@ Keluarkan HANYA JSON valid dengan format persis:
       if (window.lucide) lucide.createIcons();
     }
 
+    function updateManualQuestionQuotaState() {
+      const editId = (document.getElementById('q-form-edit-id')?.value || '').trim();
+      const subtes = document.getElementById('q-form-subtes')?.value || 'TWK';
+      const warnBox = document.getElementById('q-form-quota-warning');
+      const warnText = document.getElementById('q-form-quota-warning-text');
+      const submitBtn = document.getElementById('q-modal-submit-btn');
+
+      if (!submitBtn) return;
+
+      // Pengecualian Edit Soal: selalu izinkan menyimpan perubahan soal lama
+      if (editId) {
+        if (warnBox) warnBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan Perubahan';
+        return;
+      }
+
+      const quota = getPackageQuotaState(activeAdminBankPkg);
+      const subInfo = quota[subtes] || { limit: 0, used: 0, remaining: 0, full: false };
+
+      if (subInfo.full || subInfo.remaining <= 0) {
+        if (warnBox && warnText) {
+          warnText.textContent = `Kuota subtes ${subtes} pada paket ${quota.pkg?.name || ''} sudah penuh (${subInfo.used}/${subInfo.limit} soal). Pilih subtes lain yang masih tersedia atau hapus soal lama terlebih dahulu.`;
+          warnBox.classList.remove('hidden');
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Kuota Subtes Sudah Penuh';
+      } else {
+        if (warnBox) warnBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan Soal';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
     function openAddQuestionModal() {
+      const quota = getPackageQuotaState(activeAdminBankPkg);
+      if (quota.allFull) {
+        showToast(`Seluruh kuota soal (TWK, TIU, TKP) pada ${quota.pkg?.name || 'paket ini'} sudah 100% penuh.`);
+        return;
+      }
+
       const form = document.getElementById('form-add-edit-question');
       if (form) form.reset();
       document.getElementById('q-form-edit-id').value = '';
@@ -5206,6 +5530,11 @@ Keluarkan HANYA JSON valid dengan format persis:
       document.getElementById('tkp-w-c').value = 3;
       document.getElementById('tkp-w-d').value = 2;
       document.getElementById('tkp-w-e').value = 1;
+
+      // Pilih otomatis subtes pertama yang kuotanya masih tersedia
+      const firstAvailableSub = ['TWK', 'TIU', 'TKP'].find(s => !quota[s]?.full) || 'TWK';
+      document.getElementById('q-form-subtes').value = firstAvailableSub;
+
       toggleQFormKeyMode();
       openModal('modal-add-question');
     }
@@ -5250,6 +5579,7 @@ Keluarkan HANYA JSON valid dengan format persis:
       const sub = document.getElementById('q-form-subtes').value;
       document.getElementById('q-form-key-single').classList.toggle('hidden', sub === 'TKP');
       document.getElementById('q-form-key-tkp').classList.toggle('hidden', sub !== 'TKP');
+      updateManualQuestionQuotaState();
     }
 
     async function handleAddQuestionSubmit(e) {
@@ -5258,6 +5588,17 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       const editId = document.getElementById('q-form-edit-id').value.trim();
       const subtes = document.getElementById('q-form-subtes').value;
+
+      // Guard kode keras saat menambah soal baru (bukan edit): cek kuota real-time dari Supabase
+      if (!editId) {
+        const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
+        const subInfo = freshQuota[subtes] || { limit: 0, used: 0, remaining: 0, full: true };
+        if (subInfo.full || subInfo.remaining <= 0) {
+          updateManualQuestionQuotaState();
+          showToast(`Penyimpanan ditolak: Kuota subtes ${subtes} sudah penuh (${subInfo.used}/${subInfo.limit}).`);
+          return;
+        }
+      }
       const tkpWeights = subtes === 'TKP' ? {
         A: Number(document.getElementById('tkp-w-a').value),
         B: Number(document.getElementById('tkp-w-b').value),

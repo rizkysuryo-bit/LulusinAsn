@@ -2058,127 +2058,150 @@
   </div>
 
   <!-- Modal Tambah / Edit Soal Manual (Admin) -->
-  <div id="modal-add-question" class="hidden fixed inset-0 z-[65] bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-2xl p-6 my-8 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h3 id="q-modal-title" class="text-base font-extrabold text-[#0F172A]">Tambah Butir Soal Manual</h3>
-        <button type="button" onclick="closeModal('modal-add-question')" class="text-slate-400 hover:text-[#0F172A]"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <div id="modal-add-question" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4">
+    <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Header Modal (Tetap di Atas) -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="q-modal-pkg-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] truncate max-w-[220px]">Paket TO</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Input &amp; Edit Soal</span>
+          </div>
+          <h3 id="q-modal-title" class="text-base font-extrabold text-[#0F172A] mt-0.5 truncate">Tambah Butir Soal Manual</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-add-question')" class="p-1.5 rounded-lg text-slate-400 hover:text-[#0F172A] hover:bg-slate-100 shrink-0 transition" aria-label="Tutup modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
-      <form id="form-add-edit-question" onsubmit="handleAddQuestionSubmit(event)" class="mt-4 space-y-3.5">
+      <!-- Form (Body Scrollable + Footer Sticky) -->
+      <form id="form-add-edit-question" novalidate onsubmit="handleAddQuestionSubmit(event)" class="flex flex-col flex-1 min-h-0 overflow-hidden">
         <input id="q-form-edit-id" type="hidden" value="" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#0F172A] mb-1">Subtes</label>
-            <select id="q-form-subtes" onchange="toggleQFormKeyMode()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#0F172A] bg-white">
-              <option value="TWK">TWK (Tes Wawasan Kebangsaan)</option>
-              <option value="TIU">TIU (Tes Intelegensia Umum)</option>
-              <option value="TKP">TKP (Tes Karakteristik Pribadi)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-[#0F172A] mb-1">Topik / Kisi-Kisi</label>
-            <input id="q-form-topik" type="text" required placeholder="Contoh: Integritas & Anti-Korupsi" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]" />
-          </div>
-        </div>
 
-        <div id="q-form-quota-warning" class="hidden p-3.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] flex items-start gap-2.5">
-          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
-          <span id="q-form-quota-warning-text">Kuota subtes ini sudah penuh.</span>
-        </div>
+        <div id="q-modal-scroll-body" class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5">
+          <!-- Alert Error Validasi / Supabase di Dalam Form -->
+          <div id="q-form-error-box" class="hidden p-3.5 rounded-xl bg-[#FFF1F2] border-2 border-[#F43F5E] text-xs font-semibold text-[#F43F5E] flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span id="q-form-error-text" class="leading-relaxed">Terjadi kesalahan pada form soal.</span>
+          </div>
 
-        <!-- Mode Gambar Utuh (Soal Figural TIU / 1 Gambar) + Upload / Paste Ctrl+V -->
-        <div class="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3">
-          <label class="flex items-start gap-2.5 cursor-pointer select-none">
-            <input id="q-form-full-image-mode" type="checkbox" onchange="toggleFullImageMode()" class="mt-0.5 w-4 h-4 accent-[#F43F5E] shrink-0" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <div class="text-xs font-extrabold text-[#0F172A]">Gambar Utuh (Opsi A–E sudah ada di gambar)</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">Cocok untuk soal TIU figural 1 gambar penuh. Opsi A–E otomatis menggunakan tombol huruf ringkas, cukup tempel gambar &amp; pilih Kunci Jawaban.</p>
+              <label class="block text-xs font-semibold text-[#0F172A] mb-1">Subtes *</label>
+              <select id="q-form-subtes" onchange="toggleQFormKeyMode()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#0F172A] bg-white">
+                <option value="TWK">TWK (Tes Wawasan Kebangsaan)</option>
+                <option value="TIU">TIU (Tes Intelegensia Umum)</option>
+                <option value="TKP">TKP (Tes Karakteristik Pribadi)</option>
+              </select>
             </div>
-          </label>
-
-          <input id="q-form-image-data" type="hidden" value="" />
-
-          <div id="q-image-dropzone" class="rounded-xl border-2 border-dashed border-slate-300 bg-white p-3.5 text-center transition hover:border-[#F43F5E]">
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              <label for="q-form-image-input" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5 transition">
-                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
-                <span>Unggah Gambar</span>
-              </label>
-              <input id="q-form-image-input" type="file" accept="image/*" onchange="handleQuestionImageUpload(event)" class="hidden" />
-              <span class="text-[11px] text-slate-500 font-medium">atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-[#0F172A]">Ctrl + V</kbd> untuk tempel gambar langsung</span>
+            <div>
+              <label class="block text-xs font-semibold text-[#0F172A] mb-1">Topik / Kisi-Kisi (Opsional)</label>
+              <input id="q-form-topik" type="text" placeholder="Contoh: Figural / Integritas ASN" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]" />
             </div>
-            <p class="text-[10px] text-slate-400 mt-1.5">Otomatis dikompresi ringan (maks. lebar 900px, WebP/JPEG ~82%) agar hemat ruang &amp; cepat dimuat.</p>
+          </div>
 
-            <div id="q-image-preview-wrap" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2">
-              <div class="relative inline-block max-w-full">
-                <img id="q-image-preview-img" src="" alt="Pratinjau Gambar Soal" onclick="openImageLightbox(this.src, 'Pratinjau Gambar Soal')" class="max-h-56 w-auto mx-auto rounded-xl border border-slate-200 object-contain cursor-zoom-in bg-white" />
+          <div id="q-form-quota-warning" class="hidden p-3.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span id="q-form-quota-warning-text">Kuota subtes ini sudah penuh.</span>
+          </div>
+
+          <!-- Mode Gambar Utuh (Soal Figural TIU / 1 Gambar) + Upload / Paste Ctrl+V -->
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3">
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input id="q-form-full-image-mode" type="checkbox" onchange="toggleFullImageMode()" class="mt-0.5 w-4 h-4 accent-[#F43F5E] shrink-0" />
+              <div>
+                <div class="text-xs font-extrabold text-[#0F172A]">Gambar Utuh (Opsi A–E sudah ada di gambar)</div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Cocok untuk soal TIU figural 1 gambar penuh. Opsi A–E otomatis menggunakan tombol huruf ringkas, cukup tempel gambar &amp; pilih Kunci Jawaban.</p>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span id="q-image-meta" class="font-semibold text-slate-500">Gambar terlampir</span>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="openImageLightbox(document.getElementById('q-form-image-data').value, 'Pratinjau Gambar Soal')" class="px-2.5 py-1 rounded-lg font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1">
-                    <i data-lucide="zoom-in" class="w-3 h-3"></i>
-                    <span>Perbesar</span>
-                  </button>
-                  <button type="button" onclick="clearQuestionImage()" class="px-2.5 py-1 rounded-lg font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1">
-                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                    <span>Hapus Gambar</span>
-                  </button>
+            </label>
+
+            <input id="q-form-image-data" type="hidden" value="" />
+
+            <div id="q-image-dropzone" class="rounded-xl border-2 border-dashed border-slate-300 bg-white p-3.5 text-center transition hover:border-[#F43F5E]">
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <label for="q-form-image-input" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
+                  <span>Unggah Gambar</span>
+                </label>
+                <input id="q-form-image-input" type="file" accept="image/*" onchange="handleQuestionImageUpload(event)" class="hidden" />
+                <span class="text-[11px] text-slate-500 font-medium">atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-[#0F172A]">Ctrl + V</kbd> untuk tempel gambar langsung</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1.5">Otomatis dikompresi ringan (maks. lebar 900px, WebP/JPEG ~82%) agar hemat ruang &amp; cepat dimuat.</p>
+
+              <div id="q-image-preview-wrap" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2">
+                <div class="relative inline-block max-w-full">
+                  <img id="q-image-preview-img" src="" alt="Pratinjau Gambar Soal" onclick="openImageLightbox(this.src, 'Pratinjau Gambar Soal')" class="max-h-48 w-auto mx-auto rounded-xl border border-slate-200 object-contain cursor-zoom-in bg-white" />
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span id="q-image-meta" class="font-semibold text-slate-500">Gambar terlampir</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="openImageLightbox(document.getElementById('q-form-image-data').value, 'Pratinjau Gambar Soal')" class="px-2.5 py-1 rounded-lg font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1">
+                      <i data-lucide="zoom-in" class="w-3 h-3"></i>
+                      <span>Perbesar</span>
+                    </button>
+                    <button type="button" onclick="clearQuestionImage()" class="px-2.5 py-1 rounded-lg font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1">
+                      <i data-lucide="trash-2" class="w-3 h-3"></i>
+                      <span>Hapus Gambar</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div>
-          <label id="q-form-prompt-label" class="block text-xs font-semibold text-[#0F172A] mb-1">Pertanyaan Soal *</label>
-          <textarea id="q-form-prompt" rows="3" required placeholder="Tuliskan teks pertanyaan soal di sini..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]"></textarea>
-        </div>
+          <div>
+            <label id="q-form-prompt-label" class="block text-xs font-semibold text-[#0F172A] mb-1">Pertanyaan Soal *</label>
+            <textarea id="q-form-prompt" rows="3" placeholder="Tuliskan teks pertanyaan soal di sini..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]"></textarea>
+          </div>
 
-        <div id="q-full-image-options-note" class="hidden p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#0F172A] flex items-center gap-2">
-          <i data-lucide="check-circle-2" class="w-4 h-4 text-[#F43F5E] shrink-0"></i>
-          <span>Mode <strong>Gambar Utuh</strong> aktif: Opsi jawaban otomatis menggunakan tombol huruf ringkas <strong>A, B, C, D, E</strong>. Cukup tentukan Kunci Jawaban di bawah.</span>
-        </div>
+          <div id="q-full-image-options-note" class="hidden p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#0F172A] flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#F43F5E] shrink-0"></i>
+            <span>Mode <strong>Gambar Utuh</strong> aktif: Opsi jawaban otomatis menggunakan tombol huruf ringkas <strong>A, B, C, D, E</strong>. Cukup tentukan Kunci Jawaban di bawah.</span>
+          </div>
 
-        <div id="q-form-options-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input id="q-form-a" type="text" required placeholder="Opsi A" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          <input id="q-form-b" type="text" required placeholder="Opsi B" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          <input id="q-form-c" type="text" required placeholder="Opsi C" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          <input id="q-form-d" type="text" required placeholder="Opsi D" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-          <input id="q-form-e" type="text" required placeholder="Opsi E" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:col-span-2" />
-        </div>
+          <div id="q-form-options-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="q-form-a" type="text" placeholder="Opsi A" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="q-form-b" type="text" placeholder="Opsi B" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="q-form-c" type="text" placeholder="Opsi C" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="q-form-d" type="text" placeholder="Opsi D" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="q-form-e" type="text" placeholder="Opsi E" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:col-span-2" />
+          </div>
 
-        <div id="q-form-key-single">
-          <label class="block text-xs font-semibold text-[#0F172A] mb-1">Kunci Jawaban Benar (+5 Poin)</label>
-          <select id="q-form-correct" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
-            <option value="A">Opsi A</option>
-            <option value="B">Opsi B</option>
-            <option value="C">Opsi C</option>
-            <option value="D">Opsi D</option>
-            <option value="E">Opsi E</option>
-          </select>
-        </div>
+          <div id="q-form-key-single">
+            <label class="block text-xs font-semibold text-[#0F172A] mb-1">Kunci Jawaban Benar (+5 Poin) *</label>
+            <select id="q-form-correct" onchange="updateQuestionFooterSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+              <option value="A">Opsi A</option>
+              <option value="B">Opsi B</option>
+              <option value="C">Opsi C</option>
+              <option value="D">Opsi D</option>
+              <option value="E">Opsi E</option>
+            </select>
+          </div>
 
-        <div id="q-form-key-tkp" class="hidden">
-          <label class="block text-xs font-semibold text-[#0F172A] mb-1">Bobot Skor TKP (1 s.d. 5 per Opsi)</label>
-          <div class="grid grid-cols-5 gap-2">
-            <div><span class="text-[10px] font-bold text-slate-500">A</span><input id="tkp-w-a" type="number" min="1" max="5" value="5" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
-            <div><span class="text-[10px] font-bold text-slate-500">B</span><input id="tkp-w-b" type="number" min="1" max="5" value="4" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
-            <div><span class="text-[10px] font-bold text-slate-500">C</span><input id="tkp-w-c" type="number" min="1" max="5" value="3" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
-            <div><span class="text-[10px] font-bold text-slate-500">D</span><input id="tkp-w-d" type="number" min="1" max="5" value="2" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
-            <div><span class="text-[10px] font-bold text-slate-500">E</span><input id="tkp-w-e" type="number" min="1" max="5" value="1" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+          <div id="q-form-key-tkp" class="hidden">
+            <label class="block text-xs font-semibold text-[#0F172A] mb-1">Bobot Skor TKP (1 s.d. 5 per Opsi) *</label>
+            <div class="grid grid-cols-5 gap-2">
+              <div><span class="text-[10px] font-bold text-slate-500">A</span><input id="tkp-w-a" type="number" min="1" max="5" value="5" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+              <div><span class="text-[10px] font-bold text-slate-500">B</span><input id="tkp-w-b" type="number" min="1" max="5" value="4" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+              <div><span class="text-[10px] font-bold text-slate-500">C</span><input id="tkp-w-c" type="number" min="1" max="5" value="3" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+              <div><span class="text-[10px] font-bold text-slate-500">D</span><input id="tkp-w-d" type="number" min="1" max="5" value="2" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+              <div><span class="text-[10px] font-bold text-slate-500">E</span><input id="tkp-w-e" type="number" min="1" max="5" value="1" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" /></div>
+            </div>
+          </div>
+
+          <div>
+            <label id="q-form-explanation-label" class="block text-xs font-semibold text-[#0F172A] mb-1">Pembahasan Soal (Opsional)</label>
+            <textarea id="q-form-explanation" rows="2" placeholder="Tuliskan penjelasan kunci jawaban (opsional)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]"></textarea>
           </div>
         </div>
 
-        <div>
-          <label id="q-form-explanation-label" class="block text-xs font-semibold text-[#0F172A] mb-1">Pembahasan Soal *</label>
-          <textarea id="q-form-explanation" rows="2" required placeholder="Tuliskan penjelasan kunci jawaban..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A]"></textarea>
-        </div>
-
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-add-question')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600">Batal</button>
-          <button id="q-modal-submit-btn" type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] transition disabled:opacity-50 disabled:cursor-not-allowed">Simpan Soal</button>
+        <!-- Footer Modal (Selalu Terlihat di Bawah) -->
+        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div id="q-footer-summary" class="text-[11px] font-bold text-slate-500">Subtes: TWK • Kunci: A</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('modal-add-question')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Batal</button>
+            <button id="q-modal-submit-btn" type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">Simpan Soal</button>
+          </div>
         </div>
       </form>
     </div>
@@ -2338,7 +2361,7 @@
   </div>
 
   <!-- Toast Notifikasi -->
-  <div id="toast-box" class="hidden animate-modal fixed bottom-5 right-5 z-50 bg-[#0F172A] text-white px-4 py-3 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2 max-w-sm shadow-lg">
+  <div id="toast-box" class="hidden animate-modal fixed bottom-5 right-5 z-[95] bg-[#0F172A] text-white px-4 py-3 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2 max-w-sm shadow-lg">
     <span class="w-2 h-2 rounded-full bg-[#F43F5E] shrink-0"></span>
     <span id="toast-text">Notifikasi</span>
   </div>
@@ -4774,13 +4797,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (optsWrap) optsWrap.classList.toggle('hidden', isFull);
       if (noteEl) noteEl.classList.toggle('hidden', !isFull);
 
-      ['q-form-a', 'q-form-b', 'q-form-c', 'q-form-d', 'q-form-e'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.required = !isFull;
-      });
-
       if (promptEl) {
-        promptEl.required = !isFull;
         promptEl.placeholder = isFull
           ? 'Opsional: catatan singkat / instruksi soal figural (kosongkan jika sudah ada di gambar)...'
           : 'Tuliskan teks pertanyaan soal di sini...';
@@ -4789,14 +4806,15 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         promptLabel.textContent = isFull ? 'Pertanyaan / Instruksi Singkat (Opsional)' : 'Pertanyaan Soal *';
       }
       if (expEl) {
-        expEl.required = !isFull;
         expEl.placeholder = isFull
           ? 'Opsional: tuliskan penjelasan singkat pola gambar/kunci jawaban...'
-          : 'Tuliskan penjelasan kunci jawaban...';
+          : 'Tuliskan penjelasan kunci jawaban (opsional)...';
       }
       if (expLabel) {
-        expLabel.textContent = isFull ? 'Pembahasan Soal (Opsional)' : 'Pembahasan Soal *';
+        expLabel.textContent = 'Pembahasan Soal (Opsional)';
       }
+      clearQuestionFormError();
+      updateQuestionFooterSummary();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -6906,6 +6924,37 @@ Keluarkan HANYA JSON valid dengan format persis:
       if (window.lucide) lucide.createIcons();
     }
 
+    function showQuestionFormError(message) {
+      const box = document.getElementById('q-form-error-box');
+      const txt = document.getElementById('q-form-error-text');
+      const scrollBody = document.getElementById('q-modal-scroll-body');
+      if (box && txt) {
+        txt.textContent = message;
+        box.classList.remove('hidden');
+      }
+      if (scrollBody) {
+        scrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      showToast(message);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearQuestionFormError() {
+      const box = document.getElementById('q-form-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    function updateQuestionFooterSummary() {
+      const el = document.getElementById('q-footer-summary');
+      if (!el) return;
+      const sub = String(document.getElementById('q-form-subtes')?.value || 'TWK').toUpperCase();
+      const isFull = Boolean(document.getElementById('q-form-full-image-mode')?.checked);
+      const key = document.getElementById('q-form-correct')?.value || 'A';
+      el.textContent = sub === 'TKP'
+        ? `Subtes: TKP • Bobot 1–5${isFull ? ' • Mode Gambar Utuh' : ''}`
+        : `Subtes: ${sub} • Kunci: Opsi ${key}${isFull ? ' • Mode Gambar Utuh' : ''}`;
+    }
+
     function openAddQuestionModal() {
       const quota = getPackageQuotaState(activeAdminBankPkg);
       if (quota.allFull) {
@@ -6915,8 +6964,11 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       const form = document.getElementById('form-add-edit-question');
       if (form) form.reset();
+      clearQuestionFormError();
       document.getElementById('q-form-edit-id').value = '';
       document.getElementById('q-modal-title').textContent = 'Tambah Butir Soal Manual';
+      const pkgBadge = document.getElementById('q-modal-pkg-badge');
+      if (pkgBadge) pkgBadge.textContent = quota.pkg ? quota.pkg.name : 'Paket TO';
       document.getElementById('q-modal-submit-btn').textContent = 'Simpan Soal';
       document.getElementById('tkp-w-a').value = 5;
       document.getElementById('tkp-w-b').value = 4;
@@ -6935,6 +6987,8 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       toggleQFormKeyMode();
       openModal('modal-add-question');
+      const scrollBody = document.getElementById('q-modal-scroll-body');
+      if (scrollBody) scrollBody.scrollTop = 0;
     }
 
     function openEditQuestionModal(qId) {
@@ -6944,8 +6998,12 @@ Keluarkan HANYA JSON valid dengan format persis:
         return;
       }
 
+      clearQuestionFormError();
       document.getElementById('q-form-edit-id').value = q.id;
       document.getElementById('q-modal-title').textContent = 'Edit Butir Soal';
+      const pkgObj = store.packages.find(p => p.id === (q.pkgId || activeAdminBankPkg));
+      const pkgBadge = document.getElementById('q-modal-pkg-badge');
+      if (pkgBadge) pkgBadge.textContent = pkgObj ? pkgObj.name : 'Paket TO';
       document.getElementById('q-modal-submit-btn').textContent = 'Simpan Perubahan';
 
       document.getElementById('q-form-subtes').value = q.subtes || 'TWK';
@@ -6976,78 +7034,133 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       toggleQFormKeyMode();
       openModal('modal-add-question');
+      const scrollBody = document.getElementById('q-modal-scroll-body');
+      if (scrollBody) scrollBody.scrollTop = 0;
     }
 
     function toggleQFormKeyMode() {
       const sub = document.getElementById('q-form-subtes').value;
       document.getElementById('q-form-key-single').classList.toggle('hidden', sub === 'TKP');
       document.getElementById('q-form-key-tkp').classList.toggle('hidden', sub !== 'TKP');
+      clearQuestionFormError();
       updateManualQuestionQuotaState();
+      updateQuestionFooterSummary();
     }
 
     async function handleAddQuestionSubmit(e) {
       e.preventDefault();
-      if (!db || !activeAdminBankPkg) return;
+      clearQuestionFormError();
+
+      if (!db) {
+        showQuestionFormError('Koneksi database Supabase belum siap. Periksa jaringan internet Anda lalu coba lagi.');
+        return;
+      }
+      if (!activeAdminBankPkg) {
+        showQuestionFormError('Paket Try Out belum dipilih. Tutup modal lalu pilih paket TO terlebih dahulu.');
+        return;
+      }
 
       const editId = document.getElementById('q-form-edit-id').value.trim();
       const subtes = String(document.getElementById('q-form-subtes').value || 'TWK').trim().toUpperCase();
       const isFullImage = Boolean(document.getElementById('q-form-full-image-mode')?.checked);
       const gambarSoal = (document.getElementById('q-form-image-data')?.value || '').trim();
+      const rawPrompt = document.getElementById('q-form-prompt').value.trim();
+      const rawExp = document.getElementById('q-form-explanation').value.trim();
+      const rawTopik = document.getElementById('q-form-topik').value.trim();
 
+      // Validasi eksplisit agar tidak pernah diam tanpa respons
       if (isFullImage && !gambarSoal) {
-        showToast('Mode Gambar Utuh aktif: harap unggah atau tempel (Ctrl+V) gambar soal terlebih dahulu.');
+        showQuestionFormError('Mode Gambar Utuh aktif: harap unggah atau tempel gambar soal (Ctrl + V) terlebih dahulu.');
+        return;
+      }
+      if (!isFullImage && !gambarSoal && !rawPrompt) {
+        showQuestionFormError('Pertanyaan soal wajib diisi (atau unggah/tempel gambar soal terlebih dahulu).');
         return;
       }
 
-      // Guard kode keras saat menambah soal baru (bukan edit): cek kuota real-time dari Supabase
-      if (!editId) {
-        const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
-        const subInfo = freshQuota[subtes] || { limit: 0, used: 0, remaining: 0, full: true };
-        if (subInfo.used >= subInfo.limit || subInfo.remaining <= 0) {
-          updateManualQuestionQuotaState();
-          showToast(`Penyimpanan ditolak: Kuota subtes ${subtes} sudah penuh (${subInfo.used}/${subInfo.limit}).`);
+      const optVals = {
+        A: document.getElementById('q-form-a').value.trim(),
+        B: document.getElementById('q-form-b').value.trim(),
+        C: document.getElementById('q-form-c').value.trim(),
+        D: document.getElementById('q-form-d').value.trim(),
+        E: document.getElementById('q-form-e').value.trim()
+      };
+      if (!isFullImage) {
+        const emptyOpts = OPTION_LETTERS.filter(l => !optVals[l]);
+        if (emptyOpts.length > 0) {
+          showQuestionFormError(`Harap lengkapi pilihan jawaban yang masih kosong: ${emptyOpts.map(l => 'Opsi ' + l).join(', ')} (atau centang Mode Gambar Utuh jika opsi A–E sudah ada di gambar).`);
           return;
         }
       }
 
-      const tkpWeights = subtes === 'TKP' ? {
-        A: Number(document.getElementById('tkp-w-a').value),
-        B: Number(document.getElementById('tkp-w-b').value),
-        C: Number(document.getElementById('tkp-w-c').value),
-        D: Number(document.getElementById('tkp-w-d').value),
-        E: Number(document.getElementById('tkp-w-e').value)
-      } : null;
-
-      // Simpan metadata gambar & mode gambar utuh secara schema-safe pada kolom jsonb `bobot_tkp`
-      let bobotPayload = tkpWeights ? { ...tkpWeights } : null;
-      if (gambarSoal || isFullImage) {
-        bobotPayload = {
-          ...(bobotPayload || {}),
-          ...(gambarSoal ? { __gambar_soal: gambarSoal } : {}),
-          ...(isFullImage ? { __mode_gambar_utuh: true } : {})
+      const correctKey = String(document.getElementById('q-form-correct')?.value || '').trim().toUpperCase();
+      let tkpWeights = null;
+      if (subtes === 'TKP') {
+        tkpWeights = {
+          A: Number(document.getElementById('tkp-w-a').value),
+          B: Number(document.getElementById('tkp-w-b').value),
+          C: Number(document.getElementById('tkp-w-c').value),
+          D: Number(document.getElementById('tkp-w-d').value),
+          E: Number(document.getElementById('tkp-w-e').value)
         };
+        const invalidW = OPTION_LETTERS.filter(l => isNaN(tkpWeights[l]) || tkpWeights[l] < 1 || tkpWeights[l] > 5);
+        if (invalidW.length > 0) {
+          showQuestionFormError(`Bobot skor TKP untuk opsi ${invalidW.join(', ')} harus berupa angka 1 sampai 5.`);
+          return;
+        }
+      } else if (!OPTION_LETTERS.includes(correctKey)) {
+        showQuestionFormError('Harap pilih Kunci Jawaban yang benar (A–E) terlebih dahulu.');
+        return;
       }
 
-      const rawPrompt = document.getElementById('q-form-prompt').value.trim();
-      const finalPrompt = rawPrompt || (isFullImage ? 'Perhatikan gambar soal di bawah ini, lalu pilih jawaban yang paling tepat (A–E).' : '');
-      const rawExp = document.getElementById('q-form-explanation').value.trim();
-
-      const payload = {
-        paket_id: activeAdminBankPkg,
-        subtes,
-        topik: document.getElementById('q-form-topik').value.trim() || (isFullImage ? 'Figural' : 'Standar BKN RI'),
-        pertanyaan: finalPrompt,
-        opsi_a: isFullImage ? 'A' : document.getElementById('q-form-a').value.trim(),
-        opsi_b: isFullImage ? 'B' : document.getElementById('q-form-b').value.trim(),
-        opsi_c: isFullImage ? 'C' : document.getElementById('q-form-c').value.trim(),
-        opsi_d: isFullImage ? 'D' : document.getElementById('q-form-d').value.trim(),
-        opsi_e: isFullImage ? 'E' : document.getElementById('q-form-e').value.trim(),
-        kunci_jawaban: subtes === 'TKP' ? bestTkpLetter(tkpWeights) : document.getElementById('q-form-correct').value,
-        bobot_tkp: bobotPayload,
-        pembahasan: rawExp || '-'
-      };
+      const submitBtn = document.getElementById('q-modal-submit-btn');
+      const originalLabel = editId ? 'Simpan Perubahan' : 'Simpan Soal';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan...</span>`;
+      }
 
       try {
+        // Guard kode keras saat menambah soal baru (bukan edit): cek kuota real-time dari Supabase
+        if (!editId) {
+          const freshQuota = await fetchFreshPackageQuotaState(activeAdminBankPkg);
+          const subInfo = freshQuota[subtes] || { limit: 0, used: 0, remaining: 0, full: true };
+          if (subInfo.used >= subInfo.limit || subInfo.remaining <= 0) {
+            updateManualQuestionQuotaState();
+            showQuestionFormError(`Penyimpanan ditolak: Kuota subtes ${subtes} sudah penuh (${subInfo.used}/${subInfo.limit}).`);
+            return;
+          }
+        }
+
+        // Simpan metadata gambar & mode gambar utuh secara schema-safe pada kolom jsonb `bobot_tkp`
+        let bobotPayload = tkpWeights ? { ...tkpWeights } : null;
+        if (gambarSoal || isFullImage) {
+          bobotPayload = {
+            ...(bobotPayload || {}),
+            ...(gambarSoal ? { __gambar_soal: gambarSoal } : {}),
+            ...(isFullImage ? { __mode_gambar_utuh: true } : {})
+          };
+        }
+
+        const finalPrompt = rawPrompt || (isFullImage
+          ? 'Perhatikan gambar soal di bawah ini, lalu pilih jawaban yang paling tepat (A–E).'
+          : 'Perhatikan gambar soal berikut.');
+
+        const payload = {
+          paket_id: activeAdminBankPkg,
+          subtes,
+          topik: rawTopik || (isFullImage || gambarSoal ? 'Figural' : 'Standar BKN RI'),
+          pertanyaan: finalPrompt,
+          opsi_a: isFullImage ? 'A' : optVals.A,
+          opsi_b: isFullImage ? 'B' : optVals.B,
+          opsi_c: isFullImage ? 'C' : optVals.C,
+          opsi_d: isFullImage ? 'D' : optVals.D,
+          opsi_e: isFullImage ? 'E' : optVals.E,
+          kunci_jawaban: subtes === 'TKP' ? bestTkpLetter(tkpWeights) : correctKey,
+          bobot_tkp: bobotPayload,
+          pembahasan: rawExp || '-'
+        };
+
         if (editId) {
           const { data: updated, error } = await db
             .from('bank_soal')
@@ -7057,10 +7170,6 @@ Keluarkan HANYA JSON valid dengan format persis:
             .single();
 
           if (error) throw error;
-          // Opsional: sinkronkan juga ke kolom `gambar_soal` jika suatu saat kolom tersebut dibuat di Supabase
-          if (gambarSoal) {
-            try { await db.from('bank_soal').update({ gambar_soal: gambarSoal }).eq('id', editId); } catch (optErr) {}
-          }
 
           const mapped = mapQuestionRow(updated);
           const idx = store.questions.findIndex(item => item.id === editId);
@@ -7081,9 +7190,6 @@ Keluarkan HANYA JSON valid dengan format persis:
             .single();
 
           if (error) throw error;
-          if (gambarSoal && inserted?.id) {
-            try { await db.from('bank_soal').update({ gambar_soal: gambarSoal }).eq('id', inserted.id); } catch (optErr) {}
-          }
 
           store.questions.push(mapQuestionRow(inserted));
           syncAppStatePengaturan();
@@ -7094,11 +7200,18 @@ Keluarkan HANYA JSON valid dengan format persis:
           if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
             renderBankPreviewModal();
           }
-          showToast('Butir soal baru berhasil disimpan ke Supabase.');
+          showToast('Butir soal baru berhasil disimpan ke Supabase!');
         }
       } catch (err) {
         console.error('Save question error:', err);
-        showToast('Gagal menyimpan soal: ' + (err.message || err));
+        const errDetail = err?.message || err?.details || err?.hint || String(err);
+        showQuestionFormError(`Gagal menyimpan soal ke Supabase: ${errDetail}`);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalLabel;
+          updateManualQuestionQuotaState();
+        }
       }
     }
 

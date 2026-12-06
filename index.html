@@ -1436,44 +1436,72 @@
               </div>
             </div>
 
-            <!-- Harga Paket Satuan & Diskon -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-              <div>
-                <h2 class="text-base font-extrabold text-[#0F172A]">Konfigurasi Harga Paket Satuan &amp; Diskon</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Isi Harga Diskon lebih rendah dari Harga Normal untuk mengaktifkan harga promo coret di halaman peserta.</p>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Panel Terpadu: Harga Paket Satuan & Diskon + Bundling Paket TO -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+              <!-- Header Panel Terpadu -->
+              <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
-                  <label class="block text-xs font-semibold text-[#0F172A] mb-1">Harga Normal Satuan (Rp)</label>
-                  <input id="set-price-satuan" type="number" min="0" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F172A]" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-[#F43F5E] mb-1">Harga Diskon Satuan (Rp)</label>
-                  <input id="set-discount-satuan" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#0F172A]" />
-                </div>
-              </div>
-            </div>
-
-            <!-- Menu Bundling Paket TO (Multi-Bundle + Tombol Tambah Bundle & Simpan) -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 class="text-base font-extrabold text-[#0F172A]">Bundling Paket TO</h2>
-                  <p class="text-xs text-slate-500 mt-0.5">Kelola satu atau lebih paket bundling (misalnya Bundle 1: TO 1–3, Bundle 2: TO 4–6). Semua bundle aktif otomatis tampil di Landing Page, halaman Beli Paket Peserta, dan Manajemen Token.</p>
+                  <h2 class="text-base font-extrabold text-[#0F172A]">Harga Paket Satuan &amp; Bundling Paket TO</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Atur harga paket satuan (promo coret) sekaligus seluruh paket bundling dalam satu panel. Tersimpan langsung ke <code>public.pengaturan_sistem</code> tanpa mengubah PIN &amp; WA Admin.</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" onclick="addNewBundleItem()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1.5 transition">
                     <i data-lucide="plus" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
                     <span>+ Tambah Bundle</span>
                   </button>
-                  <button id="btn-save-bundles" type="button" onclick="saveBundlesOnly()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition disabled:opacity-60">
+                  <button id="btn-save-pricing-top" type="button" onclick="savePricingAndBundles()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition disabled:opacity-60">
                     <i data-lucide="save" class="w-3.5 h-3.5"></i>
                     <span>Simpan</span>
                   </button>
                 </div>
               </div>
 
-              <div id="admin-bundles-container" class="space-y-4"></div>
+              <!-- Notifikasi Status Simpan Panel Harga & Bundling -->
+              <div id="pricing-save-alert" class="hidden p-3.5 rounded-xl text-xs font-semibold leading-relaxed"></div>
+
+              <!-- Sub-Bagian 1: Harga Paket Satuan & Diskon -->
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-[#0F172A]">1. Harga Paket Satuan &amp; Diskon</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Isi Harga Diskon lebih rendah dari Harga Normal untuk mengaktifkan harga promo coret di Landing Page &amp; halaman Peserta.</p>
+                  </div>
+                  <span id="set-satuan-preview" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-[#0F172A]">Harga Aktif: Rp 0</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="set-price-satuan" class="block text-xs font-semibold text-[#0F172A] mb-1">Harga Normal Satuan (Rp)</label>
+                    <input id="set-price-satuan" type="number" min="0" oninput="updateSatuanPricePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-[#0F172A]" />
+                  </div>
+                  <div>
+                    <label for="set-discount-satuan" class="block text-xs font-semibold text-[#F43F5E] mb-1">Harga Diskon Satuan (Rp)</label>
+                    <input id="set-discount-satuan" type="number" min="0" oninput="updateSatuanPricePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-[#0F172A]" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-Bagian 2: Bundling Paket TO -->
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-[#0F172A]">2. Bundling Paket TO</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Kelola satu atau lebih paket bundling (mis. Bundle 1: TO 1–3, Bundle 2: TO 4–6). Semua bundle aktif otomatis tampil di halaman peserta &amp; token.</p>
+                  </div>
+                </div>
+                <div id="admin-bundles-container" class="space-y-4"></div>
+              </div>
+
+              <!-- Footer Panel Terpadu -->
+              <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="addNewBundleItem()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
+                  <span>+ Tambah Bundle</span>
+                </button>
+                <button id="btn-save-pricing-bottom" type="button" onclick="savePricingAndBundles()" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition disabled:opacity-60">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                  <span>Simpan Harga &amp; Bundling</span>
+                </button>
+              </div>
             </div>
 
             <!-- Otorisasi Password Admin, WhatsApp & Template -->
@@ -2564,11 +2592,11 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         geminiApiKey: '',
         geminiModel: 'gemini-2.5-flash',
         adminPassword: '',
-        priceSatuan: 15000,
-        discountSatuan: 12000,
+        priceSatuan: 0,
+        discountSatuan: 0,
         bundleName: 'Paket Bundle Lengkap SKD',
-        priceBundle: 45000,
-        discountBundle: 30000,
+        priceBundle: 0,
+        discountBundle: 0,
         bundlePackages: [],
         bundles: [],
         comingSoonIds: [],
@@ -2584,6 +2612,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       pengaturan: {
         pin_admin: '',
         wa_admin: '',
+        harga_normal_satuan: 0,
+        harga_diskon_satuan: 0,
+        harga_normal_bundle: 0,
+        harga_diskon_bundle: 0,
         template_wa: store.settings.waTemplate,
         template_wa_pembelian: DEFAULT_WA_ORDER_TEMPLATE,
         template_wa_reset_sandi: DEFAULT_WA_RESET_TEMPLATE,
@@ -2603,6 +2635,18 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (!parsed || typeof parsed !== 'object') return;
         if (parsed.pin_admin) store.settings.adminPassword = String(parsed.pin_admin);
         if (parsed.wa_admin) store.settings.waAdmin = normalizeWa(parsed.wa_admin);
+        if (parsed.harga_normal_satuan !== undefined && !isNaN(Number(parsed.harga_normal_satuan))) {
+          store.settings.priceSatuan = Number(parsed.harga_normal_satuan);
+        }
+        if (parsed.harga_diskon_satuan !== undefined && !isNaN(Number(parsed.harga_diskon_satuan))) {
+          store.settings.discountSatuan = Number(parsed.harga_diskon_satuan);
+        }
+        if (parsed.harga_normal_bundle !== undefined && !isNaN(Number(parsed.harga_normal_bundle))) {
+          store.settings.priceBundle = Number(parsed.harga_normal_bundle);
+        }
+        if (parsed.harga_diskon_bundle !== undefined && !isNaN(Number(parsed.harga_diskon_bundle))) {
+          store.settings.discountBundle = Number(parsed.harga_diskon_bundle);
+        }
       } catch (e) {}
     }
 
@@ -2611,6 +2655,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({
           pin_admin: store.settings.adminPassword || '',
           wa_admin: store.settings.waAdmin || '',
+          harga_normal_satuan: Number(store.settings.priceSatuan || 0),
+          harga_diskon_satuan: Number(store.settings.discountSatuan || 0),
+          harga_normal_bundle: Number(store.settings.priceBundle || 0),
+          harga_diskon_bundle: Number(store.settings.discountBundle || 0),
           updatedAt: Date.now()
         }));
       } catch (e) {}
@@ -2619,6 +2667,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     function syncAppStatePengaturan() {
       appState.pengaturan.pin_admin = store.settings.adminPassword || '';
       appState.pengaturan.wa_admin = store.settings.waAdmin || '';
+      appState.pengaturan.harga_normal_satuan = Number(store.settings.priceSatuan || 0);
+      appState.pengaturan.harga_diskon_satuan = Number(store.settings.discountSatuan || 0);
+      appState.pengaturan.harga_normal_bundle = Number(store.settings.priceBundle || 0);
+      appState.pengaturan.harga_diskon_bundle = Number(store.settings.discountBundle || 0);
       appState.pengaturan.template_wa = store.settings.waTemplate || '';
       appState.pengaturan.template_wa_pembelian = store.settings.waOrderTemplate || DEFAULT_WA_ORDER_TEMPLATE;
       appState.pengaturan.template_wa_reset_sandi = store.settings.waResetTemplate || DEFAULT_WA_RESET_TEMPLATE;
@@ -3064,9 +3116,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         let hasSysWa = false;
         if (setRes.data) {
           const s = setRes.data;
-          store.settings.priceSatuan = Number(s.harga_normal_satuan ?? 15000);
+          store.settings.priceSatuan = Number(s.harga_normal_satuan ?? 0);
           store.settings.discountSatuan = Number(s.harga_diskon_satuan ?? 0);
-          store.settings.priceBundle = Number(s.harga_normal_bundle ?? 45000);
+          store.settings.priceBundle = Number(s.harga_normal_bundle ?? 0);
           store.settings.discountBundle = Number(s.harga_diskon_bundle ?? 0);
           store.settings.bundlePackages = Array.isArray(s.paket_bundling) ? s.paket_bundling : [];
           if (s.wa_admin && String(s.wa_admin).trim()) {
@@ -8165,70 +8217,166 @@ Keluarkan HANYA JSON valid dengan format persis:
       showToast('Bundle dihapus dari daftar. Klik Simpan untuk menyimpan ke Supabase.');
     }
 
-    async function persistBundlesToSupabase(bundlesList) {
+    function updateSatuanPricePreview() {
+      const el = document.getElementById('set-satuan-preview');
+      if (!el) return;
+      const n = Math.max(0, parseInt(document.getElementById('set-price-satuan')?.value || '0', 10) || 0);
+      const d = Math.max(0, parseInt(document.getElementById('set-discount-satuan')?.value || '0', 10) || 0);
+      if (d > 0 && d < n) {
+        el.innerHTML = `Harga Aktif: <span class="text-[#F43F5E]">${formatRupiah(d)}</span> <span class="text-slate-400 line-through font-normal ml-1">${formatRupiah(n)}</span>`;
+      } else {
+        el.innerHTML = `Harga Aktif: <span class="text-[#0F172A]">${formatRupiah(n)}</span>`;
+      }
+    }
+
+    function showPricingSaveAlert(type, message) {
+      const box = document.getElementById('pricing-save-alert');
+      if (!box) return;
+      if (type === 'success') {
+        box.className = 'p-3.5 rounded-xl text-xs font-semibold leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800';
+      } else {
+        box.className = 'p-3.5 rounded-xl text-xs font-semibold leading-relaxed bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
+      }
+      box.textContent = message;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function clearPricingSaveAlert() {
+      const box = document.getElementById('pricing-save-alert');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function persistPricingAndBundlesToSupabase(priceSatuan, discountSatuan, bundlesList) {
       const cleanList = Array.isArray(bundlesList) ? bundlesList : [];
       const primary = cleanList.find(b => b.active !== false) || cleanList[0] || {
         name: store.settings.bundleName || 'Paket Bundle Lengkap SKD',
-        priceNormal: store.settings.priceBundle || 45000,
-        priceDiscount: store.settings.discountBundle || 0,
+        priceNormal: Number(store.settings.priceBundle || 0),
+        priceDiscount: Number(store.settings.discountBundle || 0),
         packageIds: []
       };
 
-      await db.from('settings').upsert([
-        { key: 'BUNDLES_JSON', value: JSON.stringify(cleanList) },
-        { key: 'BUNDLE_NAME', value: primary.name }
-      ], { onConflict: 'key' });
+      // Baca baris eksisting id=1 agar pin_admin, wa_admin, & template_wa tidak pernah tertimpa
+      const { data: existingSys } = await db
+        .from('pengaturan_sistem')
+        .select('*')
+        .eq('id', 1)
+        .maybeSingle();
 
-      const { error: bundleSysErr } = await db.from('pengaturan_sistem').upsert({
+      const sysPayload = {
         id: 1,
-        harga_normal_satuan: Number(store.settings.priceSatuan || 15000),
-        harga_diskon_satuan: Number(store.settings.discountSatuan || 0),
+        harga_normal_satuan: priceSatuan,
+        harga_diskon_satuan: discountSatuan,
         harga_normal_bundle: Number(primary.priceNormal || 0),
         harga_diskon_bundle: Number(primary.priceDiscount || 0),
-        paket_bundling: primary.packageIds || [],
-        pin_admin: store.settings.adminPassword || 'admin123',
-        wa_admin: normalizeWa(store.settings.waAdmin || ''),
-        template_wa: store.settings.waTemplate || '',
+        paket_bundling: Array.isArray(primary.packageIds) ? primary.packageIds : [],
+        pin_admin: existingSys?.pin_admin || store.settings.adminPassword || 'admin123',
+        wa_admin: existingSys?.wa_admin || normalizeWa(store.settings.waAdmin || ''),
+        template_wa: existingSys?.template_wa ?? (store.settings.waTemplate || ''),
         updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
-      if (bundleSysErr) throw bundleSysErr;
+      };
 
+      const { error: sysErr } = await db
+        .from('pengaturan_sistem')
+        .upsert(sysPayload, { onConflict: 'id' });
+      if (sysErr) throw sysErr;
+
+      const effectiveSatuan = (discountSatuan > 0 && discountSatuan < priceSatuan) ? discountSatuan : priceSatuan;
+      const effectiveBundle = getEffectivePriceForBundle(primary);
+
+      const { error: kvErr } = await db.from('settings').upsert([
+        { key: 'BUNDLES_JSON', value: JSON.stringify(cleanList) },
+        { key: 'BUNDLE_NAME', value: primary.name },
+        { key: 'HARGA_SATUAN', value: String(effectiveSatuan) },
+        { key: 'HARGA_BUNDLE', value: String(effectiveBundle) }
+      ], { onConflict: 'key' });
+      if (kvErr) throw kvErr;
+
+      store.settings.priceSatuan = priceSatuan;
+      store.settings.discountSatuan = discountSatuan;
       store.settings.bundles = cleanList;
       store.settings.bundleName = primary.name;
       store.settings.priceBundle = Number(primary.priceNormal || 0);
       store.settings.discountBundle = Number(primary.priceDiscount || 0);
-      store.settings.bundlePackages = primary.packageIds || [];
+      store.settings.bundlePackages = Array.isArray(primary.packageIds) ? primary.packageIds : [];
       syncAppStatePengaturan();
     }
 
-    async function saveBundlesOnly() {
-      if (!db) return;
-      const btn = document.getElementById('btn-save-bundles');
-      const collected = collectBundlesFromDom();
-
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan...</span>`;
+    async function savePricingAndBundles() {
+      clearPricingSaveAlert();
+      if (!db) {
+        const msg = 'Koneksi database Supabase belum siap. Periksa jaringan internet Anda.';
+        showPricingSaveAlert('error', msg);
+        showToast(msg);
+        return;
       }
+
+      const rawNorm = document.getElementById('set-price-satuan')?.value;
+      const rawDisc = document.getElementById('set-discount-satuan')?.value;
+      const priceSatuan = parseInt(String(rawNorm ?? '').trim() || '0', 10);
+      const discountSatuan = parseInt(String(rawDisc ?? '').trim() || '0', 10);
+
+      if (isNaN(priceSatuan) || priceSatuan < 0) {
+        const msg = 'Harga Normal Satuan harus berupa angka 0 atau lebih.';
+        showPricingSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-price-satuan')?.focus();
+        return;
+      }
+      if (isNaN(discountSatuan) || discountSatuan < 0) {
+        const msg = 'Harga Diskon Satuan harus berupa angka 0 atau lebih.';
+        showPricingSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-discount-satuan')?.focus();
+        return;
+      }
+
+      const collected = collectBundlesFromDom();
+      const btnTop = document.getElementById('btn-save-pricing-top');
+      const btnBottom = document.getElementById('btn-save-pricing-bottom');
+
+      if (btnTop) {
+        btnTop.disabled = true;
+        btnTop.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan...</span>`;
+      }
+      if (btnBottom) {
+        btnBottom.disabled = true;
+        btnBottom.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan...</span>`;
+      }
+
       try {
-        await persistBundlesToSupabase(collected);
+        await persistPricingAndBundlesToSupabase(priceSatuan, discountSatuan, collected);
+        updateSatuanPricePreview();
         renderAdminBundlesEditor();
         renderLandingPackages();
         renderAdminTokensSection();
         if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
           renderDashboardPeserta();
         }
-        showToast(`${collected.length} konfigurasi Bundle Paket TO berhasil disimpan ke Supabase!`);
+        const effSatuan = getEffectiveSatuanPrice();
+        const okMsg = `Berhasil disimpan ke public.pengaturan_sistem! Harga Satuan aktif: ${formatRupiah(effSatuan)} & ${collected.length} konfigurasi Bundle tersinkron.`;
+        showPricingSaveAlert('success', okMsg);
+        showToast(okMsg);
       } catch (err) {
-        console.error('Save bundles error:', err);
-        showToast('Gagal menyimpan bundle: ' + (err.message || err));
+        console.error('Save pricing & bundles error:', err);
+        const errMsg = 'Gagal menyimpan Harga Satuan & Bundling ke Supabase: ' + (err?.message || err?.details || String(err));
+        showPricingSaveAlert('error', errMsg);
+        showToast(errMsg);
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan</span>`;
-          if (window.lucide) lucide.createIcons();
+        if (btnTop) {
+          btnTop.disabled = false;
+          btnTop.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan</span>`;
         }
+        if (btnBottom) {
+          btnBottom.disabled = false;
+          btnBottom.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan Harga &amp; Bundling</span>`;
+        }
+        if (window.lucide) lucide.createIcons();
       }
+    }
+
+    async function saveBundlesOnly() {
+      await savePricingAndBundles();
     }
 
     async function saveWaOrderTemplateOnly() {
@@ -8298,13 +8446,14 @@ Keluarkan HANYA JSON valid dengan format persis:
     function renderAdminSettingsForm() {
       document.getElementById('set-gemini-key').value = store.settings.geminiApiKey || '';
       document.getElementById('set-gemini-model').value = store.settings.geminiModel || 'gemini-2.5-flash';
-      document.getElementById('set-price-satuan').value = store.settings.priceSatuan;
-      document.getElementById('set-discount-satuan').value = store.settings.discountSatuan;
+      document.getElementById('set-price-satuan').value = Number(store.settings.priceSatuan || 0);
+      document.getElementById('set-discount-satuan').value = Number(store.settings.discountSatuan || 0);
       document.getElementById('set-admin-pass').value = appState.pengaturan?.pin_admin || store.settings.adminPassword || 'admin123';
       document.getElementById('set-wa-admin').value = appState.pengaturan?.wa_admin || store.settings.waAdmin || '';
       document.getElementById('set-wa-order-template').value = store.settings.waOrderTemplate || DEFAULT_WA_ORDER_TEMPLATE;
       document.getElementById('set-wa-template').value = store.settings.waTemplate || '';
       document.getElementById('set-wa-reset-template').value = store.settings.waResetTemplate || DEFAULT_WA_RESET_TEMPLATE;
+      updateSatuanPricePreview();
       updateAdminWaSettingsHint();
       renderAdminBundlesEditor();
     }
@@ -8353,9 +8502,9 @@ Keluarkan HANYA JSON valid dengan format persis:
 
         const sysPayload = {
           id: 1,
-          harga_normal_satuan: existingSys?.harga_normal_satuan ?? Number(store.settings.priceSatuan || 15000),
+          harga_normal_satuan: existingSys?.harga_normal_satuan ?? Number(store.settings.priceSatuan || 0),
           harga_diskon_satuan: existingSys?.harga_diskon_satuan ?? Number(store.settings.discountSatuan || 0),
-          harga_normal_bundle: existingSys?.harga_normal_bundle ?? Number(store.settings.priceBundle || 45000),
+          harga_normal_bundle: existingSys?.harga_normal_bundle ?? Number(store.settings.priceBundle || 0),
           harga_diskon_bundle: existingSys?.harga_diskon_bundle ?? Number(store.settings.discountBundle || 0),
           paket_bundling: Array.isArray(existingSys?.paket_bundling)
             ? existingSys.paket_bundling
@@ -8432,8 +8581,8 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       const geminiApiKey = document.getElementById('set-gemini-key').value.trim();
       const geminiModel = document.getElementById('set-gemini-model').value;
-      const priceSatuan = Number(document.getElementById('set-price-satuan').value || 0);
-      const discountSatuan = Number(document.getElementById('set-discount-satuan').value || 0);
+      const priceSatuan = parseInt(String(document.getElementById('set-price-satuan').value ?? '').trim() || '0', 10);
+      const discountSatuan = parseInt(String(document.getElementById('set-discount-satuan').value ?? '').trim() || '0', 10);
       const bundleName = primaryBundle.name;
       const priceBundle = Number(primaryBundle.priceNormal || 0);
       const discountBundle = Number(primaryBundle.priceDiscount || 0);
@@ -8446,6 +8595,13 @@ Keluarkan HANYA JSON valid dengan format persis:
       const waResetTemplate = document.getElementById('set-wa-reset-template').value.trim() || DEFAULT_WA_RESET_TEMPLATE;
 
       // Validasi eksplisit (tidak bergantung HTML5 validation tersembunyi)
+      if (isNaN(priceSatuan) || priceSatuan < 0 || isNaN(discountSatuan) || discountSatuan < 0) {
+        const msg = 'Harga Normal Satuan dan Harga Diskon Satuan harus berupa angka 0 atau lebih.';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-price-satuan')?.focus();
+        return;
+      }
       if (adminPassword.length < 4) {
         const msg = 'PIN / Kata Sandi Login Admin minimal 4 karakter.';
         showSettingsSaveAlert('error', msg);
@@ -8489,11 +8645,15 @@ Keluarkan HANYA JSON valid dengan format persis:
         if (sysErr) throw sysErr;
 
         // 2. Simpan pengaturan tambahan & cadangan ke tabel key-value `settings`
+        const effectiveSatuan = (discountSatuan > 0 && discountSatuan < priceSatuan) ? discountSatuan : priceSatuan;
+        const effectiveBundle = getEffectivePriceForBundle(primaryBundle);
         const kvUpdates = [
           { key: 'PIN_ADMIN', value: adminPassword },
           { key: 'GEMINI_MODEL', value: geminiModel },
           { key: 'BUNDLE_NAME', value: bundleName },
           { key: 'BUNDLES_JSON', value: JSON.stringify(bundlesList) },
+          { key: 'HARGA_SATUAN', value: String(effectiveSatuan) },
+          { key: 'HARGA_BUNDLE', value: String(effectiveBundle) },
           { key: 'WA_ADMIN', value: waAdmin },
           { key: 'TEMPLATE_WA_PEMBELIAN', value: waOrderTemplate },
           { key: 'TEMPLATE_WA_RESET_SANDI', value: waResetTemplate }
@@ -8533,10 +8693,14 @@ Keluarkan HANYA JSON valid dengan format persis:
         syncAppStatePengaturan();
 
         document.getElementById('set-wa-admin').value = waAdmin;
+        updateSatuanPricePreview();
         updateAdminWaSettingsHint();
         renderLandingPackages();
         renderAdminTokensSection();
         renderAdminBundlesEditor();
+        if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
+          renderDashboardPeserta();
+        }
 
         const okMsg = `Seluruh pengaturan sistem berhasil disimpan ke Supabase! (PIN Admin diperbarui • WA Admin: ${waAdmin})`;
         showSettingsSaveAlert('success', okMsg);

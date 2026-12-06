@@ -1413,7 +1413,7 @@
 
         <!-- MENU 5: PENGATURAN SISTEM (DISKON & PILIHAN PAKET BUNDLING OTOMATIS) -->
         <div id="asec-settings" class="admin-subsec hidden animate-screen">
-          <form onsubmit="handleSaveSystemSettings(event)" class="space-y-5 max-w-4xl">
+          <form id="form-system-settings" novalidate onsubmit="handleSaveSystemSettings(event)" class="space-y-5 max-w-4xl">
             <!-- Konfigurasi Gemini AI API -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between">
@@ -1478,15 +1478,32 @@
 
             <!-- Otorisasi Password Admin, WhatsApp & Template -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-              <h2 class="text-base font-extrabold text-[#0F172A]">Otorisasi Admin &amp; WhatsApp Gateway</h2>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-extrabold text-[#0F172A]">Otorisasi Admin &amp; WhatsApp Gateway</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Perubahan PIN Admin &amp; Nomor WhatsApp langsung tersinkron ke Supabase, Login Admin, dan seluruh tombol order WA peserta.</p>
+                </div>
+                <button id="btn-save-admin-auth-wa" type="button" onclick="saveAdminAuthAndWaOnly()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition disabled:opacity-60">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                  <span>Simpan PIN &amp; WA</span>
+                </button>
+              </div>
+
+              <div id="settings-save-alert" class="hidden p-3.5 rounded-xl text-xs font-semibold leading-relaxed"></div>
+
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-[#0F172A] mb-1">PIN / Kata Sandi Login Admin</label>
-                  <input id="set-admin-pass" type="text" required minlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-[#0F172A]" />
+                  <label for="set-admin-pass" class="block text-xs font-semibold text-[#0F172A] mb-1">PIN / Kata Sandi Login Admin *</label>
+                  <input id="set-admin-pass" type="text" placeholder="Minimal 4 karakter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-[#0F172A]" />
+                  <p class="text-[10px] text-slate-400 mt-1">Minimal 4 karakter. Digunakan saat masuk sebagai Admin (admin@lulusinasn.id).</p>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-[#0F172A] mb-1">Nomor WhatsApp Admin (Penerima Order)</label>
-                  <input id="set-wa-admin" type="tel" required placeholder="Contoh: 6281234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F172A]" />
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="set-wa-admin" class="text-xs font-semibold text-[#0F172A]">Nomor WhatsApp Admin (Penerima Order) *</label>
+                    <span id="set-wa-admin-hint" class="text-[10px] font-bold text-slate-400">Format: 628...</span>
+                  </div>
+                  <input id="set-wa-admin" type="tel" oninput="updateAdminWaSettingsHint()" placeholder="Contoh: 081234567890 atau 6281234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F172A]" />
+                  <p class="text-[10px] text-slate-400 mt-1">Awalan 08 otomatis dinormalisasi menjadi 628 tanpa spasi/tanda baca saat disimpan.</p>
                 </div>
               </div>
 
@@ -1522,8 +1539,8 @@
               </div>
 
               <div class="pt-2 flex justify-end">
-                <button id="btn-save-settings" type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition disabled:opacity-60">
-                  Simpan Perubahan Pengaturan
+                <button id="btn-save-settings" type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition disabled:opacity-60">
+                  <span>Simpan Perubahan Pengaturan</span>
                 </button>
               </div>
             </div>
@@ -2425,6 +2442,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_E9i-s-nOmDnnsqY24o53zw_v-Jr-u41';
     const ADMIN_EMAIL = 'admin@lulusinasn.id';
     const SESSION_KEY = 'lulusinasn_session_v1';
+    const SETTINGS_CACHE_KEY = 'lulusinasn_settings_cache_v1';
     const ANSWERS_CACHE_KEY = 'lulusinasn_review_answers_v1';
     const ACTIVE_EXAM_STORAGE_KEY = 'lulusinasn_active_exam_v2';
 
@@ -2564,6 +2582,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
     const appState = {
       pengaturan: {
+        pin_admin: '',
         wa_admin: '',
         template_wa: store.settings.waTemplate,
         template_wa_pembelian: DEFAULT_WA_ORDER_TEMPLATE,
@@ -2576,7 +2595,29 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     };
     window.appState = appState;
 
+    function loadLocalSettingsCache() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        if (parsed.pin_admin) store.settings.adminPassword = String(parsed.pin_admin);
+        if (parsed.wa_admin) store.settings.waAdmin = normalizeWa(parsed.wa_admin);
+      } catch (e) {}
+    }
+
+    function saveLocalSettingsCache() {
+      try {
+        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({
+          pin_admin: store.settings.adminPassword || '',
+          wa_admin: store.settings.waAdmin || '',
+          updatedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
     function syncAppStatePengaturan() {
+      appState.pengaturan.pin_admin = store.settings.adminPassword || '';
       appState.pengaturan.wa_admin = store.settings.waAdmin || '';
       appState.pengaturan.template_wa = store.settings.waTemplate || '';
       appState.pengaturan.template_wa_pembelian = store.settings.waOrderTemplate || DEFAULT_WA_ORDER_TEMPLATE;
@@ -2585,6 +2626,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       appState.pengaturan.coming_soon_ids = Array.isArray(store.settings.comingSoonIds) ? store.settings.comingSoonIds : [];
       appState.landing = { ...DEFAULT_LANDING_CONFIG, ...(store.settings.landingConfig || {}) };
       appState.bank_soal = store.questions;
+      saveLocalSettingsCache();
     }
 
     function getEffectivePriceForBundle(bundle) {
@@ -3017,7 +3059,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           db.from('riwayat_ujian').select('*').order('created_at', { ascending: true })
         ]);
 
-        // 1. Pengaturan Sistem
+        // 1. Pengaturan Sistem (sumber utama: public.pengaturan_sistem id = 1)
+        let hasSysPin = false;
+        let hasSysWa = false;
         if (setRes.data) {
           const s = setRes.data;
           store.settings.priceSatuan = Number(s.harga_normal_satuan ?? 15000);
@@ -3025,20 +3069,24 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           store.settings.priceBundle = Number(s.harga_normal_bundle ?? 45000);
           store.settings.discountBundle = Number(s.harga_diskon_bundle ?? 0);
           store.settings.bundlePackages = Array.isArray(s.paket_bundling) ? s.paket_bundling : [];
-          store.settings.waAdmin = s.wa_admin || '';
+          if (s.wa_admin && String(s.wa_admin).trim()) {
+            store.settings.waAdmin = normalizeWa(s.wa_admin);
+            hasSysWa = true;
+          }
+          if (s.pin_admin && String(s.pin_admin).trim()) {
+            store.settings.adminPassword = String(s.pin_admin).trim();
+            hasSysPin = true;
+          }
           if (s.template_wa) store.settings.waTemplate = s.template_wa;
           if (s.template_wa_reset_sandi) store.settings.waResetTemplate = s.template_wa_reset_sandi;
         }
-        if (!store.settings.waAdmin && appSetRes.data && appSetRes.data.admin_whatsapp) {
-          store.settings.waAdmin = appSetRes.data.admin_whatsapp;
-        }
         if (Array.isArray(kvRes.data)) {
           kvRes.data.forEach(item => {
-            if (item.key === 'PIN_ADMIN' && item.value) store.settings.adminPassword = item.value;
+            if (item.key === 'PIN_ADMIN' && item.value && !hasSysPin) store.settings.adminPassword = String(item.value).trim();
             if (item.key === 'GEMINI_API_KEY' && item.value) store.settings.geminiApiKey = item.value;
             if (item.key === 'GEMINI_MODEL' && item.value) store.settings.geminiModel = item.value;
             if (item.key === 'BUNDLE_NAME' && item.value) store.settings.bundleName = item.value;
-            if (item.key === 'WA_ADMIN' && item.value && !store.settings.waAdmin) store.settings.waAdmin = item.value;
+            if (item.key === 'WA_ADMIN' && item.value && !hasSysWa && !store.settings.waAdmin) store.settings.waAdmin = normalizeWa(item.value);
             if (item.key === 'TEMPLATE_WA_RESET_SANDI' && item.value) store.settings.waResetTemplate = item.value;
             if (item.key === 'TEMPLATE_WA_PEMBELIAN' && item.value) store.settings.waOrderTemplate = item.value;
             if (item.key === 'COMING_SOON_PACKAGES' && item.value) {
@@ -3062,6 +3110,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
               } catch (e) {}
             }
           });
+        }
+        if (!store.settings.waAdmin && appSetRes.data && appSetRes.data.admin_whatsapp) {
+          store.settings.waAdmin = normalizeWa(appSetRes.data.admin_whatsapp);
         }
 
         // 2. Paket TO (urutkan paket gratis di awal, diikuti seluruh seri TO lainnya)
@@ -3642,38 +3693,68 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       if (gBtn) gBtn.disabled = true;
 
       try {
-        // 1. Login Admin murni melalui email & password admin
+        // 1. Login Admin murni melalui email & password admin (selalu cek PIN terbaru dari Supabase/appState)
         if (identifier === ADMIN_EMAIL) {
           let verified = false;
           let serverToken = null;
+          let dbPin = '';
 
-          // Coba verifikasi ke serverless Vercel /api/verify-admin agar token HMAC juga didapat
-          try {
-            const res = await fetch('/api/verify-admin', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ pin: password })
-            });
-            if (res.ok) {
-              const data = await res.json().catch(() => ({}));
-              if (data.ok && data.adminToken) {
-                verified = true;
-                serverToken = data.adminToken;
+          // Ambil nilai pin_admin terbaru langsung dari public.pengaturan_sistem (id = 1), fallback ke settings.PIN_ADMIN
+          if (db) {
+            try {
+              const [sysPinRes, kvPinRes] = await Promise.all([
+                db.from('pengaturan_sistem').select('pin_admin, wa_admin').eq('id', 1).maybeSingle(),
+                db.from('settings').select('value').eq('key', 'PIN_ADMIN').maybeSingle()
+              ]);
+              if (sysPinRes?.data?.pin_admin && String(sysPinRes.data.pin_admin).trim()) {
+                dbPin = String(sysPinRes.data.pin_admin).trim();
+              } else if (kvPinRes?.data?.value && String(kvPinRes.data.value).trim()) {
+                dbPin = String(kvPinRes.data.value).trim();
               }
+              if (sysPinRes?.data?.wa_admin && String(sysPinRes.data.wa_admin).trim()) {
+                store.settings.waAdmin = normalizeWa(sysPinRes.data.wa_admin);
+              }
+              if (dbPin) {
+                store.settings.adminPassword = dbPin;
+                syncAppStatePengaturan();
+              }
+            } catch (pinFetchErr) {
+              console.warn('Fetch latest pin_admin notice:', pinFetchErr);
             }
-          } catch (apiErr) {
-            if (!navigator.onLine) {
-              showGlobalOfflineOverlay(true);
-              return;
-            }
-            // Lingkungan lokal tanpa serverless API: lanjut verifikasi via Supabase settings
           }
 
-          // Cek juga terhadap PIN_ADMIN di Supabase settings
-          if (!verified) {
-            const savedPin = store.settings.adminPassword || 'admin123';
-            if (password === savedPin) {
+          const effectivePin = dbPin || appState.pengaturan?.pin_admin || store.settings.adminPassword || '';
+
+          if (effectivePin) {
+            // Verifikasi ketat terhadap PIN terbaru dari Supabase / appState
+            if (String(password).trim() === String(effectivePin).trim()) {
               verified = true;
+            }
+          } else if (String(password).trim() === 'admin123') {
+            // Cadangan awal hanya jika database belum memiliki PIN tersimpan
+            verified = true;
+          }
+
+          // Opsional: coba minta token HMAC dari serverless Vercel /api/verify-admin (atau verifikasi fallback jika DB belum punya PIN)
+          if (verified || !effectivePin) {
+            try {
+              const res = await fetch('/api/verify-admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pin: password })
+              });
+              if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                if (data.ok && data.adminToken) {
+                  serverToken = data.adminToken;
+                  if (!effectivePin) verified = true;
+                }
+              }
+            } catch (apiErr) {
+              if (!navigator.onLine) {
+                showGlobalOfflineOverlay(true);
+                return;
+              }
             }
           }
 
@@ -8098,16 +8179,19 @@ Keluarkan HANYA JSON valid dengan format persis:
         { key: 'BUNDLE_NAME', value: primary.name }
       ], { onConflict: 'key' });
 
-      await db.from('pengaturan_sistem').upsert({
+      const { error: bundleSysErr } = await db.from('pengaturan_sistem').upsert({
         id: 1,
         harga_normal_satuan: Number(store.settings.priceSatuan || 15000),
         harga_diskon_satuan: Number(store.settings.discountSatuan || 0),
         harga_normal_bundle: Number(primary.priceNormal || 0),
         harga_diskon_bundle: Number(primary.priceDiscount || 0),
         paket_bundling: primary.packageIds || [],
-        wa_admin: store.settings.waAdmin || '',
-        template_wa: store.settings.waTemplate || ''
+        pin_admin: store.settings.adminPassword || 'admin123',
+        wa_admin: normalizeWa(store.settings.waAdmin || ''),
+        template_wa: store.settings.waTemplate || '',
+        updated_at: new Date().toISOString()
       }, { onConflict: 'id' });
+      if (bundleSysErr) throw bundleSysErr;
 
       store.settings.bundles = cleanList;
       store.settings.bundleName = primary.name;
@@ -8176,26 +8260,167 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
     }
 
+    function updateAdminWaSettingsHint() {
+      const inp = document.getElementById('set-wa-admin');
+      const hint = document.getElementById('set-wa-admin-hint');
+      if (!inp || !hint) return;
+      const clean = normalizeWa(inp.value);
+      if (!inp.value.trim()) {
+        hint.textContent = 'Wajib diisi';
+        hint.className = 'text-[10px] font-bold text-[#F43F5E]';
+      } else if (clean.length < 9) {
+        hint.textContent = 'Minimal 9 digit';
+        hint.className = 'text-[10px] font-bold text-[#F43F5E]';
+      } else {
+        hint.textContent = `Tersimpan sbg: ${clean}`;
+        hint.className = 'text-[10px] font-bold text-emerald-700';
+      }
+    }
+
+    function showSettingsSaveAlert(type, message) {
+      const box = document.getElementById('settings-save-alert');
+      if (!box) return;
+      if (type === 'success') {
+        box.className = 'p-3.5 rounded-xl text-xs font-semibold leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800';
+      } else {
+        box.className = 'p-3.5 rounded-xl text-xs font-semibold leading-relaxed bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
+      }
+      box.textContent = message;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function clearSettingsSaveAlert() {
+      const box = document.getElementById('settings-save-alert');
+      if (box) box.classList.add('hidden');
+    }
+
     function renderAdminSettingsForm() {
       document.getElementById('set-gemini-key').value = store.settings.geminiApiKey || '';
       document.getElementById('set-gemini-model').value = store.settings.geminiModel || 'gemini-2.5-flash';
       document.getElementById('set-price-satuan').value = store.settings.priceSatuan;
       document.getElementById('set-discount-satuan').value = store.settings.discountSatuan;
-      document.getElementById('set-admin-pass').value = store.settings.adminPassword || 'admin123';
-      document.getElementById('set-wa-admin').value = store.settings.waAdmin || '';
+      document.getElementById('set-admin-pass').value = appState.pengaturan?.pin_admin || store.settings.adminPassword || 'admin123';
+      document.getElementById('set-wa-admin').value = appState.pengaturan?.wa_admin || store.settings.waAdmin || '';
       document.getElementById('set-wa-order-template').value = store.settings.waOrderTemplate || DEFAULT_WA_ORDER_TEMPLATE;
       document.getElementById('set-wa-template').value = store.settings.waTemplate || '';
       document.getElementById('set-wa-reset-template').value = store.settings.waResetTemplate || DEFAULT_WA_RESET_TEMPLATE;
+      updateAdminWaSettingsHint();
       renderAdminBundlesEditor();
     }
 
-    async function handleSaveSystemSettings(e) {
-      e.preventDefault();
-      if (!db) return;
+    async function saveAdminAuthAndWaOnly() {
+      clearSettingsSaveAlert();
+      if (!db) {
+        const msg = 'Koneksi database Supabase belum siap. Periksa jaringan internet Anda.';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        return;
+      }
 
-      const btn = document.getElementById('btn-save-settings');
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan ke Supabase...';
+      const adminPassword = (document.getElementById('set-admin-pass')?.value || '').trim();
+      const rawWaAdmin = (document.getElementById('set-wa-admin')?.value || '').trim();
+      const waAdmin = normalizeWa(rawWaAdmin);
+
+      if (adminPassword.length < 4) {
+        const msg = 'PIN / Kata Sandi Login Admin minimal 4 karakter.';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-admin-pass')?.focus();
+        return;
+      }
+      if (!waAdmin || waAdmin.length < 9) {
+        const msg = 'Nomor WhatsApp Admin tidak valid. Masukkan nomor yang benar (contoh: 081234567890 atau 6281234567890).';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-wa-admin')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-admin-auth-wa');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan...</span>`;
+      }
+
+      try {
+        // 1. Ambil baris eksisting id = 1 agar kolom harga & paket_bundling tidak pernah tertimpa
+        const { data: existingSys } = await db
+          .from('pengaturan_sistem')
+          .select('*')
+          .eq('id', 1)
+          .maybeSingle();
+
+        const sysPayload = {
+          id: 1,
+          harga_normal_satuan: existingSys?.harga_normal_satuan ?? Number(store.settings.priceSatuan || 15000),
+          harga_diskon_satuan: existingSys?.harga_diskon_satuan ?? Number(store.settings.discountSatuan || 0),
+          harga_normal_bundle: existingSys?.harga_normal_bundle ?? Number(store.settings.priceBundle || 45000),
+          harga_diskon_bundle: existingSys?.harga_diskon_bundle ?? Number(store.settings.discountBundle || 0),
+          paket_bundling: Array.isArray(existingSys?.paket_bundling)
+            ? existingSys.paket_bundling
+            : (Array.isArray(store.settings.bundlePackages) ? store.settings.bundlePackages : []),
+          template_wa: existingSys?.template_wa ?? (store.settings.waTemplate || ''),
+          pin_admin: adminPassword,
+          wa_admin: waAdmin,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error: sysErr } = await db
+          .from('pengaturan_sistem')
+          .upsert(sysPayload, { onConflict: 'id' });
+
+        if (sysErr) throw sysErr;
+
+        // 2. Sinkronkan juga ke tabel `settings` (cadangan kompatibilitas)
+        const { error: kvErr } = await db
+          .from('settings')
+          .upsert([
+            { key: 'PIN_ADMIN', value: adminPassword },
+            { key: 'WA_ADMIN', value: waAdmin }
+          ], { onConflict: 'key' });
+        if (kvErr) console.warn('Sync settings key-value notice:', kvErr);
+
+        // 3. Sinkronkan ke app_settings (non-fatal jika tidak ada)
+        const { error: appSetErr } = await db
+          .from('app_settings')
+          .upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
+        if (appSetErr) console.warn('Sync app_settings notice:', appSetErr);
+
+        store.settings.adminPassword = adminPassword;
+        store.settings.waAdmin = waAdmin;
+        syncAppStatePengaturan();
+
+        document.getElementById('set-wa-admin').value = waAdmin;
+        updateAdminWaSettingsHint();
+
+        const okMsg = `Berhasil disimpan ke public.pengaturan_sistem! PIN Admin diperbarui dan Nomor WA Admin aktif: ${waAdmin}.`;
+        showSettingsSaveAlert('success', okMsg);
+        showToast(okMsg);
+      } catch (err) {
+        console.error('Save PIN & WA Admin error:', err);
+        const errMsg = 'Gagal menyimpan PIN & WA Admin ke Supabase: ' + (err?.message || err?.details || String(err));
+        showSettingsSaveAlert('error', errMsg);
+        showToast(errMsg);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan PIN &amp; WA</span>`;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    async function handleSaveSystemSettings(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      clearSettingsSaveAlert();
+
+      if (!db) {
+        const msg = 'Koneksi database Supabase belum siap. Periksa jaringan internet Anda.';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        return;
+      }
 
       const bundlesList = collectBundlesFromDom();
       const primaryBundle = bundlesList.find(b => b.active !== false) || bundlesList[0] || {
@@ -8214,12 +8439,38 @@ Keluarkan HANYA JSON valid dengan format persis:
       const discountBundle = Number(primaryBundle.priceDiscount || 0);
       const checkedPkgs = primaryBundle.packageIds || [];
       const adminPassword = document.getElementById('set-admin-pass').value.trim();
-      const waAdmin = document.getElementById('set-wa-admin').value.trim();
+      const rawWaAdmin = document.getElementById('set-wa-admin').value.trim();
+      const waAdmin = normalizeWa(rawWaAdmin);
       const waOrderTemplate = document.getElementById('set-wa-order-template').value.trim() || DEFAULT_WA_ORDER_TEMPLATE;
-      const waTemplate = document.getElementById('set-wa-template').value;
+      const waTemplate = document.getElementById('set-wa-template').value.trim() || store.settings.waTemplate;
       const waResetTemplate = document.getElementById('set-wa-reset-template').value.trim() || DEFAULT_WA_RESET_TEMPLATE;
 
+      // Validasi eksplisit (tidak bergantung HTML5 validation tersembunyi)
+      if (adminPassword.length < 4) {
+        const msg = 'PIN / Kata Sandi Login Admin minimal 4 karakter.';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-admin-pass')?.focus();
+        return;
+      }
+      if (!waAdmin || waAdmin.length < 9) {
+        const msg = 'Nomor WhatsApp Admin tidak valid. Masukkan nomor aktif (contoh: 081234567890 atau 6281234567890).';
+        showSettingsSaveAlert('error', msg);
+        showToast(msg);
+        document.getElementById('set-wa-admin')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-settings');
+      const btnQuick = document.getElementById('btn-save-admin-auth-wa');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="btn-spinner"></span><span>Menyimpan ke Supabase...</span>`;
+      }
+      if (btnQuick) btnQuick.disabled = true;
+
       try {
+        // 1. Upsert lengkap baris id = 1 pada tabel `public.pengaturan_sistem` termasuk pin_admin & wa_admin
         const { error: sysErr } = await db
           .from('pengaturan_sistem')
           .upsert({
@@ -8229,21 +8480,15 @@ Keluarkan HANYA JSON valid dengan format persis:
             harga_normal_bundle: priceBundle,
             harga_diskon_bundle: discountBundle,
             paket_bundling: checkedPkgs,
+            pin_admin: adminPassword,
             wa_admin: waAdmin,
-            template_wa: waTemplate
+            template_wa: waTemplate,
+            updated_at: new Date().toISOString()
           }, { onConflict: 'id' });
 
         if (sysErr) throw sysErr;
 
-        // Update kolom opsional `template_wa_reset_sandi` di `pengaturan_sistem` secara aman
-        try {
-          await db
-            .from('pengaturan_sistem')
-            .update({ template_wa_reset_sandi: waResetTemplate })
-            .eq('id', 1);
-        } catch (optColErr) {}
-
-        // Simpan pengaturan tambahan ke tabel key-value `settings`
+        // 2. Simpan pengaturan tambahan & cadangan ke tabel key-value `settings`
         const kvUpdates = [
           { key: 'PIN_ADMIN', value: adminPassword },
           { key: 'GEMINI_MODEL', value: geminiModel },
@@ -8256,10 +8501,17 @@ Keluarkan HANYA JSON valid dengan format persis:
         if (geminiApiKey) {
           kvUpdates.push({ key: 'GEMINI_API_KEY', value: geminiApiKey });
         }
-        await db.from('settings').upsert(kvUpdates, { onConflict: 'key' });
+        const { error: kvErr } = await db
+          .from('settings')
+          .upsert(kvUpdates, { onConflict: 'key' });
 
-        // Sinkronisasi nomor WA ke app_settings (kompatibilitas proyek lama)
-        await db.from('app_settings').upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
+        if (kvErr) throw kvErr;
+
+        // 3. Sinkronisasi nomor WA ke app_settings (kompatibilitas proyek lama)
+        const { error: appSetErr } = await db
+          .from('app_settings')
+          .upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
+        if (appSetErr) console.warn('Sync app_settings notice:', appSetErr);
 
         store.settings = {
           ...store.settings,
@@ -8280,16 +8532,26 @@ Keluarkan HANYA JSON valid dengan format persis:
         };
         syncAppStatePengaturan();
 
+        document.getElementById('set-wa-admin').value = waAdmin;
+        updateAdminWaSettingsHint();
         renderLandingPackages();
         renderAdminTokensSection();
         renderAdminBundlesEditor();
-        showToast('Seluruh pengaturan sistem & bundling berhasil disimpan ke Supabase.');
+
+        const okMsg = `Seluruh pengaturan sistem berhasil disimpan ke Supabase! (PIN Admin diperbarui • WA Admin: ${waAdmin})`;
+        showSettingsSaveAlert('success', okMsg);
+        showToast(okMsg);
       } catch (err) {
         console.error('Save settings error:', err);
-        showToast('Gagal menyimpan pengaturan: ' + (err.message || err));
+        const errMsg = 'Gagal menyimpan pengaturan ke Supabase: ' + (err?.message || err?.details || String(err));
+        showSettingsSaveAlert('error', errMsg);
+        showToast(errMsg);
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Simpan Perubahan Pengaturan';
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>Simpan Perubahan Pengaturan</span>`;
+        }
+        if (btnQuick) btnQuick.disabled = false;
       }
     }
 
@@ -8421,6 +8683,7 @@ Keluarkan HANYA JSON valid dengan format persis:
 
     window.addEventListener('DOMContentLoaded', async () => {
       loadSessionState();
+      loadLocalSettingsCache();
       await refreshAllFromSupabase(false);
 
       // Pendeteksi Sesi Google OAuth & PASSWORD_RECOVERY Supabase (hash/query/event)

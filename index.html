@@ -706,7 +706,7 @@
             </button>
             <button type="button" onclick="openAkunModal()" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] flex items-center gap-2.5 border-t border-slate-100">
               <i data-lucide="key-round" class="w-4 h-4 text-[#0F172A]"></i>
-              <span>Akun</span>
+              <span>Akun &amp; Kata Sandi</span>
             </button>
             <button type="button" onclick="logoutUser()" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#F43F5E] hover:bg-[#FFF1F2] flex items-center gap-2.5 border-t border-slate-100">
               <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -1926,6 +1926,81 @@
     </div>
   </div>
 
+  <!-- Modal Lengkapi Profil & Buat Kata Sandi (Muncul Otomatis Setelah Login Google OAuth Pertama) -->
+  <div id="modal-complete-google-profile" class="hidden fixed inset-0 z-[75] bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+    <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#F43F5E]"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-base font-extrabold text-[#0F172A] truncate">Lengkapi Profil &amp; Kata Sandi</h3>
+            <p class="text-[11px] text-slate-500 truncate">Login Google 1 kali, selanjutnya bisa masuk pakai Email + Sandi</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-complete-google-profile')" class="p-1 text-slate-400 hover:text-[#0F172A] shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="form-complete-google-profile" novalidate onsubmit="handleCompleteGoogleProfileSubmit(event)" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div id="gp-scroll-body" class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5">
+          <div id="gp-error-box" class="hidden p-3.5 rounded-xl bg-[#FFF1F2] border-2 border-[#F43F5E] text-xs font-semibold text-[#F43F5E] flex items-start gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span id="gp-error-text" class="leading-relaxed">Terjadi kesalahan.</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+            Lengkapi biodata singkat dan buat kata sandi untuk akun Google Anda agar selanjutnya dapat masuk cepat memakai <strong class="text-[#0F172A]">Email &amp; Kata Sandi</strong>.
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[#0F172A] mb-1">Alamat Email (Google)</label>
+            <input id="gp-email" type="email" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-slate-500" />
+          </div>
+
+          <div>
+            <label for="gp-nama" class="block text-xs font-semibold text-[#0F172A] mb-1">Nama Lengkap *</label>
+            <input id="gp-nama" type="text" placeholder="Nama lengkap sesuai identitas" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="gp-wa" class="block text-xs font-semibold text-[#0F172A] mb-1">Nomor WhatsApp Aktif *</label>
+              <input id="gp-wa" type="tel" placeholder="081234567890" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+            <div>
+              <label for="gp-pendidikan" class="block text-xs font-semibold text-[#0F172A] mb-1">Pendidikan / Jurusan *</label>
+              <input id="gp-pendidikan" type="text" placeholder="S1 Akuntansi / Umum" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+          </div>
+
+          <div>
+            <label for="gp-provinsi" class="block text-xs font-semibold text-[#0F172A] mb-1">Asal Provinsi / Target Formasi</label>
+            <input id="gp-provinsi" type="text" placeholder="Contoh: Jawa Barat / Pemprov" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+          </div>
+
+          <div class="pt-1 border-t border-slate-100 space-y-3">
+            <div>
+              <label for="gp-password" class="block text-xs font-semibold text-[#0F172A] mb-1">Buat Kata Sandi Baru *</label>
+              <input id="gp-password" type="password" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+            <div>
+              <label for="gp-password-confirm" class="block text-xs font-semibold text-[#0F172A] mb-1">Konfirmasi Kata Sandi Baru *</label>
+              <input id="gp-password-confirm" type="password" placeholder="Ulangi kata sandi baru" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
+          <button type="button" onclick="closeModal('modal-complete-google-profile')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Nanti Saja</button>
+          <button id="btn-gp-submit" type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition disabled:opacity-60">
+            <span>Simpan Profil &amp; Sandi</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Biodata Peserta -->
   <div id="modal-biodata" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6">
@@ -1958,25 +2033,43 @@
     </div>
   </div>
 
-  <!-- Modal Akun & Ganti Sandi -->
-  <div id="modal-akun" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-extrabold text-[#0F172A]">Pengaturan Akun</h3>
+  <!-- Modal Akun & Atur / Ubah Kata Sandi -->
+  <div id="modal-akun" class="hidden fixed inset-0 z-[70] bg-slate-900/55 flex items-center justify-center p-4">
+    <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <i data-lucide="key-round" class="w-4 h-4 text-[#F43F5E]"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-extrabold text-[#0F172A]">Pengaturan Akun &amp; Kata Sandi</h3>
+            <p class="text-[11px] text-slate-500">Atur atau ubah kata sandi login Email Anda</p>
+          </div>
+        </div>
         <button type="button" onclick="closeModal('modal-akun')" class="text-slate-400 hover:text-[#0F172A]"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form onsubmit="handleChangePassword(event)" class="space-y-3.5">
+
+      <div id="akun-password-status" class="mb-3.5 p-3 rounded-xl text-xs leading-relaxed"></div>
+      <div id="akun-error-box" class="hidden mb-3.5 p-3 rounded-xl bg-[#FFF1F2] border-2 border-[#F43F5E] text-xs font-semibold text-[#F43F5E]"></div>
+
+      <form novalidate onsubmit="handleChangePassword(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-[#0F172A] mb-1">Alamat Email Terdaftar</label>
           <input id="akun-email" type="email" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-slate-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#0F172A] mb-1">Kata Sandi Baru *</label>
-          <input id="akun-new-pass" type="password" required minlength="6" placeholder="Masukkan kata sandi baru" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A]" />
+          <label for="akun-new-pass" class="block text-xs font-semibold text-[#0F172A] mb-1">Atur / Ubah Kata Sandi Baru *</label>
+          <input id="akun-new-pass" type="password" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+        </div>
+        <div>
+          <label for="akun-confirm-pass" class="block text-xs font-semibold text-[#0F172A] mb-1">Konfirmasi Kata Sandi Baru *</label>
+          <input id="akun-confirm-pass" type="password" placeholder="Ulangi kata sandi baru" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-akun')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48]">Perbarui Kata Sandi</button>
+          <button type="button" onclick="closeModal('modal-akun')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Batal</button>
+          <button id="btn-akun-save-pass" type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition disabled:opacity-60">
+            <span>Simpan Kata Sandi</span>
+          </button>
         </div>
       </form>
     </div>
@@ -3605,6 +3698,11 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         await refreshAllFromSupabase(false);
         navigateTo('dashboard');
         showToast('Berhasil masuk dengan Google sebagai ' + mapped.nama);
+
+        // Jika peserta login Google baru belum mengatur kata sandi emailnya, buka modal Lengkapi Profil & Kata Sandi
+        if (isGooglePlaceholderPassword(mapped.password)) {
+          openCompleteGoogleProfileModal(mapped);
+        }
         return true;
       } catch (err) {
         console.error('Sync Google OAuth session error:', err);
@@ -3843,11 +3941,31 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (error) throw error;
 
         const normInputWa = normalizeWa(identifier);
-        const foundRow = (rows || []).find(r => {
+        let foundRow = (rows || []).find(r => {
           const emailMatch = String(r.email || '').trim().toLowerCase() === identifier;
           const waMatch = normInputWa && normalizeWa(r.no_wa) === normInputWa;
           return (emailMatch || waMatch) && String(r.password || '') === password;
         });
+
+        // Sinkronisasi & fallback verifikasi via Supabase Auth (Email + Password)
+        if (db.auth && identifier.includes('@')) {
+          try {
+            const { data: authSignIn, error: authSignInErr } = await db.auth.signInWithPassword({
+              email: identifier,
+              password
+            });
+            if (!authSignInErr && authSignIn?.user && !foundRow) {
+              const byEmail = (rows || []).find(r => String(r.email || '').trim().toLowerCase() === identifier);
+              if (byEmail) {
+                foundRow = byEmail;
+                // Sinkronkan kolom password di public.peserta agar konsisten
+                await db.from('peserta').update({ password }).eq('id', byEmail.id);
+              }
+            }
+          } catch (authLoginErr) {
+            // Biarkan verifikasi tabel peserta tetap berjalan untuk akun lama tanpa entri auth.users
+          }
+        }
 
         if (!foundRow) {
           showLoginErrorModal('Email tidak terdaftar atau kata sandi yang Anda masukkan salah.');
@@ -4138,22 +4256,230 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
     }
 
+    function isGooglePlaceholderPassword(passVal) {
+      const s = String(passVal || '').trim();
+      return !s || s.startsWith('GOOGLE_OAUTH_') || s === '(Akun Google)';
+    }
+
+    function showGoogleProfileError(msg) {
+      const box = document.getElementById('gp-error-box');
+      const txt = document.getElementById('gp-error-text');
+      const body = document.getElementById('gp-scroll-body');
+      if (box && txt) {
+        txt.textContent = msg;
+        box.classList.remove('hidden');
+      }
+      if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(msg);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearGoogleProfileError() {
+      document.getElementById('gp-error-box')?.classList.add('hidden');
+    }
+
+    function openCompleteGoogleProfileModal(userObj = null) {
+      const user = userObj || getCurrentUser();
+      if (!user) return;
+      clearGoogleProfileError();
+      document.getElementById('gp-email').value = user.email || '';
+      document.getElementById('gp-nama').value = user.nama || '';
+      document.getElementById('gp-wa').value = (user.wa && user.wa !== '-') ? user.wa : '';
+      document.getElementById('gp-pendidikan').value = (user.pendidikan && user.pendidikan !== 'Umum') ? user.pendidikan : '';
+      document.getElementById('gp-provinsi').value = (user.provinsi && user.provinsi !== '-') ? user.provinsi : '';
+      document.getElementById('gp-password').value = '';
+      document.getElementById('gp-password-confirm').value = '';
+      openModal('modal-complete-google-profile');
+      const body = document.getElementById('gp-scroll-body');
+      if (body) body.scrollTop = 0;
+    }
+
+    async function handleCompleteGoogleProfileSubmit(e) {
+      e.preventDefault();
+      clearGoogleProfileError();
+
+      const user = getCurrentUser();
+      if (!user || !db) {
+        showGoogleProfileError('Sesi pengguna atau koneksi Supabase tidak tersedia.');
+        return;
+      }
+      if (!navigator.onLine) {
+        showGlobalOfflineOverlay(true);
+        return;
+      }
+
+      const nama_lengkap = (document.getElementById('gp-nama')?.value || '').trim();
+      const rawWa = (document.getElementById('gp-wa')?.value || '').trim();
+      const cleanWa = normalizeWa(rawWa);
+      const pendidikan_jurusan = (document.getElementById('gp-pendidikan')?.value || '').trim();
+      const provinsi_formasi = (document.getElementById('gp-provinsi')?.value || '').trim() || '-';
+      const kataSandiBaru = document.getElementById('gp-password')?.value || '';
+      const konfirmasiSandi = document.getElementById('gp-password-confirm')?.value || '';
+
+      if (!nama_lengkap) {
+        showGoogleProfileError('Nama lengkap wajib diisi.');
+        document.getElementById('gp-nama')?.focus();
+        return;
+      }
+      if (!cleanWa || cleanWa.length < 9) {
+        showGoogleProfileError('Nomor WhatsApp aktif wajib diisi dengan benar (mis. 081234567890).');
+        document.getElementById('gp-wa')?.focus();
+        return;
+      }
+      if (!pendidikan_jurusan) {
+        showGoogleProfileError('Pendidikan / Jurusan wajib diisi.');
+        document.getElementById('gp-pendidikan')?.focus();
+        return;
+      }
+      if (kataSandiBaru.length < 6) {
+        showGoogleProfileError('Kata sandi baru minimal 6 karakter.');
+        document.getElementById('gp-password')?.focus();
+        return;
+      }
+      if (kataSandiBaru !== konfirmasiSandi) {
+        showGoogleProfileError('Konfirmasi kata sandi tidak cocok.');
+        document.getElementById('gp-password-confirm')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btn-gp-submit');
+      setButtonLoading(btn, true, 'Menyimpan profil & sandi...', false);
+
+      try {
+        // 1. Wajib simpan kata sandi ke Supabase Authentication (`auth.users`) terlebih dahulu
+        if (!db.auth) {
+          showGoogleProfileError('Layanan Supabase Authentication tidak tersedia.');
+          return;
+        }
+        const { error: authErr } = await db.auth.updateUser({ password: kataSandiBaru });
+        if (authErr) {
+          console.error('Supabase auth.updateUser error (Lengkapi Profil):', authErr);
+          showGoogleProfileError('Gagal mendaftarkan kata sandi ke Supabase Auth: ' + (authErr.message || String(authErr)));
+          return;
+        }
+
+        // 2. Jika updateUser berhasil, lanjutkan menyimpan profil & kata sandi ke tabel `public.peserta`
+        const { error: dbErr } = await db
+          .from('peserta')
+          .update({
+            nama_lengkap,
+            no_wa: cleanWa,
+            pendidikan_jurusan,
+            provinsi_formasi,
+            password: kataSandiBaru
+          })
+          .eq('id', user.id);
+
+        if (dbErr) throw dbErr;
+
+        user.nama = nama_lengkap;
+        user.wa = cleanWa;
+        user.pendidikan = pendidikan_jurusan;
+        user.provinsi = provinsi_formasi;
+        user.password = kataSandiBaru;
+
+        closeModal('modal-complete-google-profile');
+        renderDashboardPeserta();
+        showToast('Profil & kata sandi berhasil disimpan! Selanjutnya Anda bisa login memakai Email & Password.');
+      } catch (err) {
+        console.error('Complete Google profile error:', err);
+        if (isNetworkError(err)) {
+          showGlobalOfflineOverlay(true);
+        } else {
+          showGoogleProfileError('Gagal menyimpan profil: ' + (err?.message || String(err)));
+        }
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
     function openAkunModal() {
       document.getElementById('profile-dropdown-menu').classList.add('hidden');
       const user = getCurrentUser();
       if (!user) return;
       document.getElementById('akun-email').value = user.email;
       document.getElementById('akun-new-pass').value = '';
+      document.getElementById('akun-confirm-pass').value = '';
+      document.getElementById('akun-error-box')?.classList.add('hidden');
+
+      const statusEl = document.getElementById('akun-password-status');
+      if (statusEl) {
+        if (isGooglePlaceholderPassword(user.password)) {
+          statusEl.className = 'mb-3.5 p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-xs font-semibold text-[#F43F5E] leading-relaxed';
+          statusEl.innerHTML = 'Akun Google Anda belum memiliki kata sandi email. Atur kata sandi baru di bawah agar berikutnya dapat masuk memakai <strong>Email &amp; Password</strong>.';
+        } else {
+          statusEl.className = 'mb-3.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 leading-relaxed';
+          statusEl.textContent = 'Login Email & Kata Sandi sudah aktif. Anda dapat memperbarui kata sandi Anda kapan saja di bawah ini.';
+        }
+      }
       openModal('modal-akun');
     }
 
     async function handleChangePassword(e) {
       e.preventDefault();
       const user = getCurrentUser();
+      const errBox = document.getElementById('akun-error-box');
+      if (errBox) errBox.classList.add('hidden');
+
       if (!user || !db) return;
+      if (!navigator.onLine) {
+        showGlobalOfflineOverlay(true);
+        return;
+      }
+
       const newPassword = document.getElementById('akun-new-pass').value;
+      const confirmPassword = document.getElementById('akun-confirm-pass').value;
+
+      if (newPassword.length < 6) {
+        if (errBox) {
+          errBox.textContent = 'Kata sandi baru minimal 6 karakter.';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        if (errBox) {
+          errBox.textContent = 'Konfirmasi kata sandi tidak cocok.';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const btn = document.getElementById('btn-akun-save-pass');
+      setButtonLoading(btn, true, 'Menyimpan kata sandi...', false);
 
       try {
+        // 1. Jika ada sesi Supabase Auth (mis. login Google atau Email Auth), wajib update via supabase.auth.updateUser
+        if (db.auth) {
+          const { data: sessData } = await db.auth.getSession();
+          let hasAuthSession = Boolean(sessData?.session?.user);
+
+          if (!hasAuthSession && !isGooglePlaceholderPassword(user.password) && user.email) {
+            try {
+              const { data: reSign } = await db.auth.signInWithPassword({
+                email: user.email,
+                password: user.password
+              });
+              if (reSign?.session?.user) hasAuthSession = true;
+            } catch (reErr) {}
+          }
+
+          if (hasAuthSession) {
+            const { error: authErr } = await db.auth.updateUser({ password: newPassword });
+            if (authErr) {
+              console.error('Supabase auth.updateUser error (Akun):', authErr);
+              const msg = 'Gagal memperbarui kata sandi di Supabase Auth: ' + (authErr.message || String(authErr));
+              if (errBox) {
+                errBox.textContent = msg;
+                errBox.classList.remove('hidden');
+              }
+              showToast(msg);
+              return;
+            }
+          }
+        }
+
+        // 2. Perbarui juga kolom password di tabel `public.peserta`
         const { error } = await db
           .from('peserta')
           .update({ password: newPassword })
@@ -4163,9 +4489,17 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
         user.password = newPassword;
         closeModal('modal-akun');
-        showToast('Kata sandi akun berhasil diperbarui di Supabase.');
+        showToast('Kata sandi akun berhasil disimpan! Anda kini dapat login dengan Email & Password.');
       } catch (err) {
-        showToast('Gagal memperbarui sandi: ' + (err.message || err));
+        console.error('Change password error:', err);
+        const msg = 'Gagal memperbarui sandi: ' + (err?.message || String(err));
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+        showToast(msg);
+      } finally {
+        setButtonLoading(btn, false);
       }
     }
 

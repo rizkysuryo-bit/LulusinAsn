@@ -1926,8 +1926,8 @@
     </div>
   </div>
 
-  <!-- Modal Lengkapi Profil & Buat Kata Sandi (Muncul Otomatis Setelah Login Google OAuth Pertama) -->
-  <div id="modal-complete-google-profile" class="hidden fixed inset-0 z-[75] bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+  <!-- Modal Lengkapi Profil & Buat Kata Sandi (Wajib Diisi Setelah Login Google OAuth Pertama) -->
+  <div id="modal-complete-google-profile" class="hidden fixed inset-0 z-[75] bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
     <div class="animate-modal bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -1939,7 +1939,7 @@
             <p class="text-[11px] text-slate-500 truncate">Login Google 1 kali, selanjutnya bisa masuk pakai Email + Sandi</p>
           </div>
         </div>
-        <button type="button" onclick="closeModal('modal-complete-google-profile')" class="p-1 text-slate-400 hover:text-[#0F172A] shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">Wajib</span>
       </div>
 
       <form id="form-complete-google-profile" novalidate onsubmit="handleCompleteGoogleProfileSubmit(event)" class="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -1991,9 +1991,8 @@
           </div>
         </div>
 
-        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
-          <button type="button" onclick="closeModal('modal-complete-google-profile')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Nanti Saja</button>
-          <button id="btn-gp-submit" type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition disabled:opacity-60">
+        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-[#F8FAFC] shrink-0">
+          <button id="btn-gp-submit" type="submit" class="w-full py-2.5 px-5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition disabled:opacity-60">
             <span>Simpan Profil &amp; Sandi</span>
           </button>
         </div>
@@ -4522,6 +4521,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       document.getElementById('header-user-name').textContent = user.nama;
       document.getElementById('dash-greeting-name').textContent = user.nama;
       document.getElementById('header-user-avatar').textContent = (user.nama || 'P').charAt(0).toUpperCase();
+
+      // Wajibkan peserta Google OAuth baru melengkapi profil & kata sandi sebelum mengakses dashboard
+      if (isGooglePlaceholderPassword(user.password)) {
+        const gpModal = document.getElementById('modal-complete-google-profile');
+        if (gpModal && gpModal.classList.contains('hidden')) {
+          openCompleteGoogleProfileModal(user);
+        }
+      }
 
       const unlockedList = getUnlockedPackagesForUser(user);
       const readyPackages = store.packages.filter(p => !p.comingSoon);

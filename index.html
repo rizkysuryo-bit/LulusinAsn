@@ -1553,9 +1553,9 @@
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
                   <label class="text-xs font-semibold text-[#0F172A]">Template Pesan Otomatis WhatsApp (Pengiriman Token Admin ke Peserta)</label>
-                  <span class="text-[11px] text-slate-400">Variabel: {{nama}}, {{token}}, {{paket}}, {{nominal}}</span>
+                  <span class="text-[11px] text-slate-400">Variabel: {{nama}}, {{token}}, {{paket}}, {{nominal}}, {{link_token}}</span>
                 </div>
-                <textarea id="set-wa-template" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#0F172A] leading-relaxed"></textarea>
+                <textarea id="set-wa-template" rows="6" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#0F172A] leading-relaxed"></textarea>
               </div>
 
               <div>
@@ -2604,7 +2604,28 @@
     }
     const TAB_SESSION_ID = getOrCreateTabSessionId();
 
-    // Tangkap hash/query recovery SEBELUM Supabase createClient membersihkan URL
+    // Tangkap hash/query recovery & parameter ?token=... SEBELUM Supabase createClient membersihkan URL
+    const PENDING_URL_TOKEN_KEY = 'lulusinasn_pending_url_token';
+    const TOKEN_AUTOFILL_BASE_URL = 'https://www.lulusinasn.com/?token=';
+
+    function sanitizeTokenInput(raw) {
+      return String(raw || '')
+        .trim()
+        .replace(/^[`'"(\[\s]+/, '')
+        .replace(/[`'".,;:!?)\]\s]+$/g, '')
+        .trim()
+        .toUpperCase();
+    }
+
+    function generateTokenCode() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let suffix = '';
+      for (let i = 0; i < 6; i++) {
+        suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return 'ASN-' + suffix;
+    }
+
     const INITIAL_URL_HASH = String(window.location.hash || '');
     const INITIAL_URL_SEARCH = String(window.location.search || '');
     const INITIAL_IS_RECOVERY = /type=recovery/i.test(INITIAL_URL_HASH) || /type=recovery/i.test(INITIAL_URL_SEARCH);
@@ -2612,6 +2633,61 @@
     let recoveryEventTriggered = INITIAL_IS_RECOVERY;
     let recoverySessionEmail = '';
     let isAppDomReady = false;
+
+    function capturePendingUrlToken() {
+      try {
+        const params = new URLSearchParams(INITIAL_URL_SEARCH || window.location.search || '');
+        const rawTok = params.get('token');
+        const cleaned = sanitizeTokenInput(rawTok);
+        if (cleaned) {
+          try { sessionStorage.setItem(PENDING_URL_TOKEN_KEY, cleaned); } catch (e) {}
+          return cleaned;
+        }
+        const stored = sessionStorage.getItem(PENDING_URL_TOKEN_KEY);
+        return sanitizeTokenInput(stored);
+      } catch (e) {
+        return '';
+      }
+    }
+    let pendingUrlToken = capturePendingUrlToken();
+
+    function consumePendingUrlToken() {
+      let tok = sanitizeTokenInput(pendingUrlToken);
+      if (!tok) {
+        try { tok = sanitizeTokenInput(sessionStorage.getItem(PENDING_URL_TOKEN_KEY)); } catch (e) {}
+      }
+      pendingUrlToken = '';
+      try { sessionStorage.removeItem(PENDING_URL_TOKEN_KEY); } catch (e) {}
+      return tok;
+    }
+
+    function applyPendingUrlTokenToDashboard() {
+      const tok = consumePendingUrlToken();
+      if (!tok) return false;
+      const inputEl = document.getElementById('input-redeem-token');
+      if (inputEl) {
+        inputEl.value = tok;
+        inputEl.classList.add('ring-2', 'ring-[#F43F5E]', 'border-[#F43F5E]');
+        setTimeout(() => {
+          inputEl.classList.remove('ring-2', 'ring-[#F43F5E]', 'border-[#F43F5E]');
+        }, 3500);
+        try {
+          if (typeof switchPesertaSection === 'function') switchPesertaSection('dashboard');
+          inputEl.focus();
+        } catch (e) {}
+      }
+      // Bersihkan parameter ?token=... dari address bar tanpa mengganggu state halaman
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('token')) {
+          url.searchParams.delete('token');
+          const cleanPath = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + (url.hash || '');
+          window.history.replaceState(null, '', cleanPath || '/');
+        }
+      } catch (e) {}
+      showToast(`Kode token ${tok} otomatis terisi! Klik "Aktifkan Token" untuk membuka paket.`);
+      return true;
+    }
 
     function getAuthRedirectOrigin() {
       try {
@@ -2663,6 +2739,16 @@
 
     // Template Word (.docx) valid untuk diunduh Admin
     const DOCX_TEMPLATE_BASE64 = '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';
+
+    const LEGACY_WA_TOKEN_TEMPLATE = 'Halo {{nama}}, pembayaran {{paket}} sebesar {{nominal}} berhasil diverifikasi. Kode Token akses Anda: {{token}}. Silakan aktifkan di Dashboard LulusinASN.';
+    const DEFAULT_WA_TOKEN_TEMPLATE = `Halo {{nama}}, pembayaran {{paket}} sebesar {{nominal}} berhasil diverifikasi.
+
+Kode Token akses Anda:
+
+\`{{token}}\`
+
+Klik tautan di bawah ini untuk langsung mengisi token secara otomatis:
+https://www.lulusinasn.com/?token={{token}}`;
 
     const DEFAULT_WA_RESET_TEMPLATE = `Halo {{nama}}, permintaan pemulihan kata sandi akun LulusinASN Anda telah diproses oleh Admin.
 
@@ -2733,7 +2819,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         bundles: [],
         comingSoonIds: [],
         waAdmin: '',
-        waTemplate: 'Halo {{nama}}, pembayaran {{paket}} sebesar {{nominal}} berhasil diverifikasi. Kode Token akses Anda: {{token}}. Silakan aktifkan di Dashboard LulusinASN.',
+        waTemplate: DEFAULT_WA_TOKEN_TEMPLATE,
         waOrderTemplate: DEFAULT_WA_ORDER_TEMPLATE,
         waResetTemplate: DEFAULT_WA_RESET_TEMPLATE,
         landingConfig: { ...DEFAULT_LANDING_CONFIG }
@@ -3345,7 +3431,12 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
             store.settings.adminPassword = String(s.pin_admin).trim();
             hasSysPin = true;
           }
-          if (s.template_wa) store.settings.waTemplate = s.template_wa;
+          if (s.template_wa) {
+            const trimmedTpl = String(s.template_wa).trim();
+            store.settings.waTemplate = (trimmedTpl === LEGACY_WA_TOKEN_TEMPLATE)
+              ? DEFAULT_WA_TOKEN_TEMPLATE
+              : trimmedTpl;
+          }
           if (s.template_wa_reset_sandi) store.settings.waResetTemplate = s.template_wa_reset_sandi;
         }
         if (Array.isArray(kvRes.data)) {
@@ -5014,6 +5105,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         `;
       }
       if (window.lucide) lucide.createIcons();
+      applyPendingUrlTokenToDashboard();
     }
 
     function resolveTokenPackageIds(mappedTok, user) {
@@ -5090,7 +5182,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (!user || !db) return;
 
       const codeInput = document.getElementById('input-redeem-token');
-      const code = (codeInput?.value || '').trim().toUpperCase();
+      const code = sanitizeTokenInput(codeInput?.value);
+      if (codeInput && code) codeInput.value = code;
       if (!code) return;
 
       const btn = document.getElementById('btn-redeem-token') || e.target.querySelector('button[type="submit"]');
@@ -8511,7 +8604,7 @@ Keluarkan HANYA JSON valid dengan format persis:
     };
 
     function generateTempPassword() {
-      return 'ASN-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      return generateTokenCode();
     }
 
     function fillRandomResetPassword() {
@@ -8895,7 +8988,7 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
 
       const note = document.getElementById('tok-note').value.trim() || 'Lunas';
-      const code = 'ASN-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const code = generateTokenCode();
 
       const payload = {
         kode_token: code,
@@ -8939,14 +9032,35 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
     }
 
+    function buildTokenWhatsappMessage(tokenObj) {
+      const cleanCode = sanitizeTokenInput(tokenObj.code);
+      const autoFillUrl = `${TOKEN_AUTOFILL_BASE_URL}${encodeURIComponent(cleanCode)}`;
+      const rawTpl = String(store.settings.waTemplate || DEFAULT_WA_TOKEN_TEMPLATE).trim();
+      const useTpl = (!rawTpl || rawTpl === LEGACY_WA_TOKEN_TEMPLATE) ? DEFAULT_WA_TOKEN_TEMPLATE : rawTpl;
+
+      let filled = useTpl
+        .replace(/\{\{?nama\}?\}/gi, tokenObj.userName || 'Peserta')
+        .replace(/\{\{?paket\}?\}/gi, tokenObj.pkg || 'Paket Try Out')
+        .replace(/\{\{?nominal\}?\}/gi, formatRupiah(tokenObj.nominal))
+        .replace(/\{\{?link_token\}?\}/gi, autoFillUrl);
+
+      // Pastikan placeholder token tidak menyisakan tanda titik di belakangnya & tampil rapi
+      filled = filled
+        .replace(/`?\{\{?(?:token|kode_token)\}?\}`?\s*\./gi, `\`${cleanCode}\``)
+        .replace(/`\{\{?(?:token|kode_token)\}?\}`/gi, `\`${cleanCode}\``)
+        .replace(/\{\{?(?:token|kode_token)\}?\}/gi, cleanCode);
+
+      // Jika template custom lama belum menyertakan tautan auto-fill biru, sisipkan blok standar di bawahnya
+      if (!filled.includes('?token=')) {
+        filled = `${filled.trim()}\n\nKode Token akses Anda:\n\n\`${cleanCode}\`\n\nKlik tautan di bawah ini untuk langsung mengisi token secara otomatis:\n${autoFillUrl}`;
+      }
+      return filled;
+    }
+
     function sendTokenWhatsapp(code) {
       const t = store.tokens.find(item => item.code === code);
       if (!t) return;
-      const filled = store.settings.waTemplate
-        .replace(/{{nama}}/g, t.userName)
-        .replace(/{{token}}/g, t.code)
-        .replace(/{{paket}}/g, t.pkg)
-        .replace(/{{nominal}}/g, formatRupiah(t.nominal));
+      const filled = buildTokenWhatsappMessage(t);
 
       const cleanWa = normalizeWa(t.userWa);
       if (!cleanWa) {
@@ -9765,7 +9879,12 @@ Keluarkan HANYA JSON valid dengan format persis:
             store.currentUserId = null;
             saveSessionState();
           }
-          navigateTo('landing');
+          if (pendingUrlToken) {
+            openAuthView('login');
+            showToast(`Kode token ${pendingUrlToken} terdeteksi! Silakan masuk ke akun Anda agar token terisi otomatis di Dashboard.`);
+          } else {
+            navigateTo('landing');
+          }
         }
       }
 

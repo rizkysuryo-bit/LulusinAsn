@@ -11,6 +11,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Supabase JS CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Identity Services (GIS) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Mammoth (.docx) & SheetJS (.xlsx/.csv) CDNs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -518,15 +520,10 @@
             <div class="flex-grow border-t border-slate-200"></div>
           </div>
 
-          <button id="btn-google-login" type="button" onclick="handleGoogleOAuth(this)" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-[#F8FAFC] hover:border-slate-300 inline-flex items-center justify-center gap-2.5 transition disabled:opacity-60 disabled:cursor-not-allowed">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            <span>Lanjutkan dengan Google</span>
-          </button>
+          <div id="google-login-wrapper" class="w-full">
+            <div id="google-signin-login" class="w-full flex justify-center min-h-[44px]"></div>
+            <div id="google-login-status" class="hidden mt-1.5 text-center text-xs font-semibold text-slate-500"></div>
+          </div>
         </form>
 
         <!-- FORM DAFTAR (6 KOLOM) -->
@@ -592,15 +589,10 @@
             <div class="flex-grow border-t border-slate-200"></div>
           </div>
 
-          <button id="btn-google-register" type="button" onclick="handleGoogleOAuth(this)" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-[#F8FAFC] hover:border-slate-300 inline-flex items-center justify-center gap-2.5 transition disabled:opacity-60 disabled:cursor-not-allowed">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            <span>Lanjutkan dengan Google</span>
-          </button>
+          <div id="google-register-wrapper" class="w-full">
+            <div id="google-signin-register" class="w-full flex justify-center min-h-[44px]"></div>
+            <div id="google-register-status" class="hidden mt-1.5 text-center text-xs font-semibold text-slate-500"></div>
+          </div>
         </form>
       </div>
 
@@ -3732,6 +3724,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     function openAuthView(tab) {
       navigateTo('auth');
       switchAuthTab(tab);
+      requestAnimationFrame(() => {
+        ensureGoogleSignInReady(false);
+      });
     }
 
     function switchAuthTab(tab) {
@@ -3746,6 +3741,14 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       document.getElementById('tab-btn-register').className = !isLogin
         ? 'py-2 rounded-lg text-xs font-bold bg-[#0F172A] text-white transition'
         : 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-[#0F172A] transition';
+
+      requestAnimationFrame(() => {
+        if (googleGsiInitialized) {
+          renderGoogleSignInButtons();
+        } else {
+          ensureGoogleSignInReady(false);
+        }
+      });
     }
 
     function togglePasswordVisibility(inputId, btn) {
@@ -3773,11 +3776,36 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       }
     }
 
+    function setGoogleAuthUiState(isLoading, statusMessage = '') {
+      const wrappers = [
+        document.getElementById('google-login-wrapper'),
+        document.getElementById('google-register-wrapper')
+      ];
+      const statuses = [
+        document.getElementById('google-login-status'),
+        document.getElementById('google-register-status')
+      ];
+      wrappers.forEach(w => {
+        if (!w) return;
+        w.classList.toggle('pointer-events-none', Boolean(isLoading));
+        w.classList.toggle('opacity-60', Boolean(isLoading));
+      });
+      statuses.forEach(s => {
+        if (!s) return;
+        if (statusMessage) {
+          s.textContent = statusMessage;
+          s.classList.remove('hidden');
+        } else {
+          s.textContent = '';
+          s.classList.add('hidden');
+        }
+      });
+    }
+
     function resetAllAuthButtons() {
       setButtonLoading(document.getElementById('btn-login-submit'), false);
       setButtonLoading(document.getElementById('btn-register-submit'), false);
-      setButtonLoading(document.getElementById('btn-google-login'), false);
-      setButtonLoading(document.getElementById('btn-google-register'), false);
+      setGoogleAuthUiState(false, '');
     }
 
     function isNetworkError(err) {
@@ -3794,9 +3822,144 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       );
     }
 
+    // =========================================================================
+    // GOOGLE IDENTITY SERVICES (GIS) + SUPABASE signInWithIdToken (NONCE SHA-256)
+    // =========================================================================
+    const GOOGLE_CLIENT_ID = '416484686751-suiocvr87pn9ucdb5negi31iobespqm4.apps.googleusercontent.com';
+    let googleAuthNonceState = { rawNonce: '', hashedNonce: '' };
+    let googleGsiInitialized = false;
+    let googleGsiInitPromise = null;
+    let googleGsiPollTimer = null;
     let isSyncingGoogleAuth = false;
 
-    async function handleGoogleOAuth(btn) {
+    function isGoogleProfileIncomplete(userObj) {
+      if (!userObj) return false;
+      const passPlaceholder = isGooglePlaceholderPassword(userObj.password);
+      const waMissing = !userObj.wa || String(userObj.wa).trim() === '' || String(userObj.wa).trim() === '-';
+      const pendMissing = !userObj.pendidikan || String(userObj.pendidikan).trim() === '' || String(userObj.pendidikan).trim() === '-' || String(userObj.pendidikan).trim() === 'Umum';
+      return passPlaceholder || (waMissing && pendMissing);
+    }
+
+    async function generateGoogleNoncePair() {
+      let rawNonce = '';
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const bytes = new Uint8Array(24);
+        window.crypto.getRandomValues(bytes);
+        rawNonce = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      } else {
+        rawNonce = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 32);
+      }
+
+      let hashedNonce = rawNonce;
+      if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+        const encoded = new TextEncoder().encode(rawNonce);
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoded);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        hashedNonce = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return { rawNonce, hashedNonce };
+    }
+
+    function getGoogleButtonTargetWidth(containerEl) {
+      const parentRect = containerEl?.parentElement?.getBoundingClientRect?.();
+      const loginRect = document.getElementById('form-login')?.getBoundingClientRect?.();
+      const regRect = document.getElementById('form-register')?.getBoundingClientRect?.();
+      const measured = (parentRect && parentRect.width > 0)
+        ? parentRect.width
+        : ((loginRect && loginRect.width > 0) ? loginRect.width : ((regRect && regRect.width > 0) ? regRect.width : 360));
+      return Math.max(220, Math.min(400, Math.floor(measured)));
+    }
+
+    function renderGoogleSignInButtons() {
+      if (!window.google?.accounts?.id || !googleGsiInitialized) return false;
+      const targets = [
+        { id: 'google-signin-login', text: 'signin_with' },
+        { id: 'google-signin-register', text: 'signup_with' }
+      ];
+
+      let renderedAny = false;
+      targets.forEach(cfg => {
+        const el = document.getElementById(cfg.id);
+        if (!el) return;
+        const width = getGoogleButtonTargetWidth(el);
+        el.innerHTML = '';
+        try {
+          window.google.accounts.id.renderButton(el, {
+            theme: 'outline',
+            size: 'large',
+            type: 'standard',
+            shape: 'rectangular',
+            text: cfg.text,
+            logo_alignment: 'left',
+            locale: 'id',
+            width
+          });
+          renderedAny = true;
+        } catch (renderErr) {
+          console.warn('Google renderButton notice:', renderErr);
+        }
+      });
+
+      if (renderedAny) {
+        setGoogleAuthUiState(false, '');
+      }
+      return renderedAny;
+    }
+
+    async function initGoogleIdentityServices(forceReinit = false) {
+      if (!window.google?.accounts?.id) return false;
+      if (googleGsiInitialized && !forceReinit) {
+        renderGoogleSignInButtons();
+        return true;
+      }
+      if (googleGsiInitPromise && !forceReinit) {
+        return googleGsiInitPromise;
+      }
+
+      googleGsiInitPromise = (async () => {
+        try {
+          googleAuthNonceState = await generateGoogleNoncePair();
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            nonce: googleAuthNonceState.hashedNonce,
+            callback: handleGoogleCredentialResponse
+          });
+          googleGsiInitialized = true;
+          renderGoogleSignInButtons();
+          return true;
+        } catch (initErr) {
+          console.error('Google Identity Services init error:', initErr);
+          return false;
+        } finally {
+          googleGsiInitPromise = null;
+        }
+      })();
+
+      return googleGsiInitPromise;
+    }
+
+    function ensureGoogleSignInReady(forceReinit = false) {
+      if (window.google?.accounts?.id) {
+        initGoogleIdentityServices(forceReinit);
+        return;
+      }
+
+      if (googleGsiPollTimer) return;
+      let attempts = 0;
+      googleGsiPollTimer = setInterval(() => {
+        attempts += 1;
+        if (window.google?.accounts?.id) {
+          clearInterval(googleGsiPollTimer);
+          googleGsiPollTimer = null;
+          initGoogleIdentityServices(forceReinit);
+        } else if (attempts >= 50) {
+          clearInterval(googleGsiPollTimer);
+          googleGsiPollTimer = null;
+        }
+      }, 200);
+    }
+
+    async function handleGoogleCredentialResponse(response) {
       if (!navigator.onLine) {
         showGlobalOfflineOverlay(true);
         return;
@@ -3805,33 +3968,63 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         showGlobalOfflineOverlay(true);
         return;
       }
+      if (!response || !response.credential) {
+        showToast('Kredensial Google tidak diterima. Silakan coba lagi.');
+        return;
+      }
 
-      setButtonLoading(btn, true, 'Menghubungkan ke Google...', true);
       const loginBtn = document.getElementById('btn-login-submit');
       const regBtn = document.getElementById('btn-register-submit');
       if (loginBtn) loginBtn.disabled = true;
       if (regBtn) regBtn.disabled = true;
+      setGoogleAuthUiState(true, 'Memverifikasi akun Google...');
 
       try {
-        const { error } = await db.auth.signInWithOAuth({
+        const { data, error } = await db.auth.signInWithIdToken({
           provider: 'google',
-          options: {
-            redirectTo: getAuthRedirectOrigin()
-          }
+          token: response.credential,
+          nonce: googleAuthNonceState.rawNonce
         });
 
         if (error) throw error;
-        // Browser akan otomatis melakukan redirect ke halaman login Google
+
+        let activeSession = data?.session || null;
+        if (!activeSession) {
+          const { data: sessionData } = await db.auth.getSession();
+          activeSession = sessionData?.session || null;
+        }
+
+        if (!activeSession || !activeSession.user) {
+          throw new Error('Sesi Supabase tidak terbentuk setelah autentikasi Google.');
+        }
+
+        await syncGoogleAuthSession(activeSession);
       } catch (err) {
-        console.error('Google OAuth error:', err);
+        console.error('Google signInWithIdToken error:', err);
         if (isNetworkError(err)) {
           showGlobalOfflineOverlay(true);
         } else {
-          showToast('Gagal menghubungkan ke Google: ' + (err.message || err));
+          showToast('Gagal masuk dengan Google: ' + (err?.message || String(err)));
+        }
+        // Buat ulang nonce segar agar percobaan login berikutnya tetap valid
+        await initGoogleIdentityServices(true);
+      } finally {
+        if (navigator.onLine) {
           resetAllAuthButtons();
         }
       }
     }
+    window.handleGoogleCredentialResponse = handleGoogleCredentialResponse;
+
+    let googleResizeTimer = null;
+    window.addEventListener('resize', () => {
+      const authView = document.getElementById('view-auth');
+      if (!authView || authView.classList.contains('hidden')) return;
+      clearTimeout(googleResizeTimer);
+      googleResizeTimer = setTimeout(() => {
+        if (googleGsiInitialized) renderGoogleSignInButtons();
+      }, 180);
+    });
 
     async function syncGoogleAuthSession(session) {
       if (!session || !session.user || !db || isSyncingGoogleAuth) return false;
@@ -3916,8 +4109,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         navigateTo('dashboard');
         showToast('Berhasil masuk dengan Google sebagai ' + mapped.nama);
 
-        // Jika peserta login Google baru belum mengatur kata sandi emailnya, buka modal Lengkapi Profil & Kata Sandi
-        if (isGooglePlaceholderPassword(mapped.password)) {
+        // Jika peserta login Google baru belum melengkapi profil atau kata sandi emailnya, wajib buka modal Lengkapi Profil & Kata Sandi
+        if (isGoogleProfileIncomplete(mapped)) {
           openCompleteGoogleProfileModal(mapped);
         }
         return true;
@@ -3958,9 +4151,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       }
 
       const btn = document.getElementById('btn-register-submit');
-      const gBtn = document.getElementById('btn-google-register');
       setButtonLoading(btn, true, 'Mendaftarkan akun...', false);
-      if (gBtn) gBtn.disabled = true;
+      setGoogleAuthUiState(true, '');
 
       try {
         const { data: existing, error: checkErr } = await db
@@ -4014,7 +4206,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       } finally {
         if (navigator.onLine) {
           setButtonLoading(btn, false);
-          if (gBtn) gBtn.disabled = false;
+          setGoogleAuthUiState(false, '');
         }
       }
     }
@@ -4055,9 +4247,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       const password = document.getElementById('login-password').value;
 
       const btn = document.getElementById('btn-login-submit');
-      const gBtn = document.getElementById('btn-google-login');
       setButtonLoading(btn, true, 'Memverifikasi akun...', false);
-      if (gBtn) gBtn.disabled = true;
+      setGoogleAuthUiState(true, '');
 
       try {
         // 1. Login Admin murni melalui email & password admin (selalu cek PIN terbaru dari Supabase/appState)
@@ -4207,7 +4398,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       } finally {
         if (navigator.onLine) {
           setButtonLoading(btn, false);
-          if (gBtn) gBtn.disabled = false;
+          setGoogleAuthUiState(false, '');
         }
       }
     }
@@ -4735,6 +4926,10 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (db && db.auth) {
         try { await db.auth.signOut(); } catch (e) {}
       }
+      if (window.google?.accounts?.id) {
+        try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
+      }
+      googleGsiInitialized = false;
       navigateTo('landing');
     }
 
@@ -4749,8 +4944,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       document.getElementById('dash-greeting-name').textContent = user.nama;
       document.getElementById('header-user-avatar').textContent = (user.nama || 'P').charAt(0).toUpperCase();
 
-      // Wajibkan peserta Google OAuth baru melengkapi profil & kata sandi sebelum mengakses dashboard
-      if (isGooglePlaceholderPassword(user.password)) {
+      // Wajibkan peserta Google baru melengkapi profil & kata sandi sebelum mengakses dashboard
+      if (isGoogleProfileIncomplete(user)) {
         const gpModal = document.getElementById('modal-complete-google-profile');
         if (gpModal && gpModal.classList.contains('hidden')) {
           openCompleteGoogleProfileModal(user);
@@ -9919,6 +10114,7 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
 
       if (window.lucide) lucide.createIcons();
+      ensureGoogleSignInReady(false);
       dismissInitLoader();
 
       // Jika saat halaman dimuat jaringan sedang offline, langsung tampilkan pop-up offline global

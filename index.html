@@ -728,7 +728,7 @@
             </div>
             <form onsubmit="handleRedeemToken(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
               <input id="input-redeem-token" type="text" required placeholder="KODE TOKEN (MIS. ASN-8X92KD)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold uppercase tracking-wider text-[#0F172A] focus:outline-none focus:border-[#0F172A] sm:w-60" />
-              <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition shrink-0">
+              <button id="btn-redeem-token" type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition shrink-0 disabled:opacity-60">
                 Aktifkan Token
               </button>
             </form>
@@ -2548,6 +2548,23 @@
     </div>
   </div>
 
+  <!-- Modal Peringatan Sesi Ujian Ganda (Kunci Sesi Tunggal) -->
+  <div id="modal-session-conflict" class="hidden fixed inset-0 z-[85] bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="animate-modal bg-white border-2 border-[#F43F5E] rounded-2xl w-full max-w-md p-6 text-center shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-[#0F172A]">Sesi Ujian Aktif di Perangkat Lain</h3>
+      <p id="session-conflict-message" class="text-xs text-slate-600 mt-2 leading-relaxed">
+        Akun Anda sedang aktif mengerjakan Try Out di perangkat atau tab lain. Satu akun hanya dapat digunakan mengerjakan ujian pada 1 perangkat dalam waktu bersamaan.
+      </p>
+      <div id="session-conflict-pkg-box" class="hidden mt-3 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[11px] font-bold text-[#0F172A]"></div>
+      <button type="button" onclick="closeModal('modal-session-conflict')" class="mt-5 w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 transition">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
   <!-- Toast Notifikasi -->
   <div id="toast-box" class="hidden animate-modal fixed bottom-5 right-5 z-[95] bg-[#0F172A] text-white px-4 py-3 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2 max-w-sm shadow-lg">
     <span class="w-2 h-2 rounded-full bg-[#F43F5E] shrink-0"></span>
@@ -2563,8 +2580,29 @@
     const ADMIN_EMAIL = 'admin@lulusinasn.id';
     const SESSION_KEY = 'lulusinasn_session_v1';
     const SETTINGS_CACHE_KEY = 'lulusinasn_settings_cache_v1';
+    const USER_UNLOCKED_CACHE_KEY = 'lulusinasn_user_paket_terbuka_v1';
     const ANSWERS_CACHE_KEY = 'lulusinasn_review_answers_v1';
     const ACTIVE_EXAM_STORAGE_KEY = 'lulusinasn_active_exam_v2';
+    const TAB_SESSION_STORAGE_KEY = 'lulusinasn_tab_session_id_v1';
+    const EXAM_LOCK_TTL_MS = 60 * 1000;
+    const EXAM_HEARTBEAT_INTERVAL_MS = 15 * 1000;
+
+    function getOrCreateTabSessionId() {
+      try {
+        let sid = sessionStorage.getItem(TAB_SESSION_STORAGE_KEY);
+        if (!sid) {
+          sid = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+          sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, sid);
+        }
+        return sid;
+      } catch (e) {
+        if (!window._fallbackTabSessionId) {
+          window._fallbackTabSessionId = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+        }
+        return window._fallbackTabSessionId;
+      }
+    }
+    const TAB_SESSION_ID = getOrCreateTabSessionId();
 
     // Tangkap hash/query recovery SEBELUM Supabase createClient membersihkan URL
     const INITIAL_URL_HASH = String(window.location.hash || '');
@@ -2615,6 +2653,8 @@
             const sessionEmail = String(session.user.email || '').trim().toLowerCase();
             if (isAppDomReady && (!curUser || curUser.email !== sessionEmail)) {
               syncGoogleAuthSession(session);
+            } else if (isAppDomReady && curUser && curUser.email === sessionEmail && !examSession.active) {
+              refreshAllFromSupabase(false);
             }
           }
         });
@@ -2715,9 +2755,65 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         coming_soon_ids: []
       },
       landing: { ...DEFAULT_LANDING_CONFIG },
-      bank_soal: []
+      bank_soal: [],
+      currentUser: null
     };
     window.appState = appState;
+
+    function parsePaketTerbukaArray(raw) {
+      let arr = [];
+      if (Array.isArray(raw)) {
+        arr = raw;
+      } else if (typeof raw === 'string' && raw.trim()) {
+        const s = raw.trim();
+        if (s.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(s);
+            if (Array.isArray(parsed)) arr = parsed;
+          } catch (e) {}
+        } else {
+          arr = s.split(',');
+        }
+      }
+      return Array.from(new Set(arr.map(x => String(x || '').trim()).filter(Boolean)));
+    }
+
+    function loadCachedUserPaketTerbuka(userId) {
+      if (!userId) return [];
+      try {
+        const all = JSON.parse(localStorage.getItem(USER_UNLOCKED_CACHE_KEY) || '{}');
+        return parsePaketTerbukaArray(all[String(userId)]);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCachedUserPaketTerbuka(userId, paketList) {
+      if (!userId) return;
+      try {
+        const all = JSON.parse(localStorage.getItem(USER_UNLOCKED_CACHE_KEY) || '{}');
+        all[String(userId)] = parsePaketTerbukaArray(paketList);
+        localStorage.setItem(USER_UNLOCKED_CACHE_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+
+    function syncCurrentUserState() {
+      const u = store.users.find(item => item.id === store.currentUserId) || null;
+      if (u) {
+        const cached = loadCachedUserPaketTerbuka(u.id);
+        const fromDb = parsePaketTerbukaArray(u.paket_terbuka);
+        const unlockedAll = getUnlockedPackagesForUser(u).filter(pid => {
+          const pkg = store.packages.find(p => p.id === pid);
+          return pkg && !pkg.free;
+        });
+        const merged = Array.from(new Set([...fromDb, ...cached, ...unlockedAll]));
+        u.paket_terbuka = merged;
+        saveCachedUserPaketTerbuka(u.id, merged);
+        appState.currentUser = u;
+      } else {
+        appState.currentUser = null;
+      }
+    }
 
     function loadLocalSettingsCache() {
       try {
@@ -2770,6 +2866,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       appState.pengaturan.coming_soon_ids = Array.isArray(store.settings.comingSoonIds) ? store.settings.comingSoonIds : [];
       appState.landing = { ...DEFAULT_LANDING_CONFIG, ...(store.settings.landingConfig || {}) };
       appState.bank_soal = store.questions;
+      syncCurrentUserState();
       saveLocalSettingsCache();
     }
 
@@ -2832,6 +2929,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       currentIndex: 0,
       remainingSeconds: 1200,
       timerInterval: null,
+      heartbeatInterval: null,
+      lockOwned: false,
       active: false,
       offline: false,
       violations: 0
@@ -3040,6 +3139,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         pendidikan: row.pendidikan_jurusan || '-',
         provinsi: row.provinsi_formasi || '-',
         activeToken: row.token_aktif || '-',
+        paket_terbuka: parsePaketTerbukaArray(row.paket_terbuka),
+        activeExamSessionId: row.active_exam_session_id || null,
+        activeExamHeartbeat: row.active_exam_heartbeat || null,
+        activeExamPaket: row.active_exam_paket || null,
         violations: Number(row.pelanggaran_tab || 0),
         createdAt: row.created_at || null
       };
@@ -3148,6 +3251,15 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       const unlocked = new Set(store.packages.filter(p => p.free).map(p => p.id));
       const userWaNorm = normalizeWa(user.wa);
 
+      // 1. Sumber permanen utama: kolom `paket_terbuka` milik peserta + cache localStorage
+      parsePaketTerbukaArray(user.paket_terbuka).forEach(pid => {
+        if (store.packages.some(p => p.id === pid)) unlocked.add(pid);
+      });
+      loadCachedUserPaketTerbuka(user.id).forEach(pid => {
+        if (store.packages.some(p => p.id === pid)) unlocked.add(pid);
+      });
+
+      // 2. Kompatibilitas mundur: token yang sudah terpakai milik peserta di tabel `tokens`
       store.tokens.forEach(t => {
         if (!t.isUsed && t.status !== 'Terpakai') return;
         const matchUser =
@@ -3159,18 +3271,30 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
         if (t.packageIds && t.packageIds.length > 0) {
           t.packageIds.forEach(pid => {
-            if (pid === 'bundle' || pid === 'BUNDLE') {
+            const up = String(pid).toUpperCase();
+            if (up === 'ALL' || up === 'SEMUA') {
+              store.packages.filter(p => !p.free).forEach(p => unlocked.add(p.id));
+            } else if (up === 'BUNDLE') {
               (store.settings.bundlePackages || []).forEach(bp => unlocked.add(bp));
             } else if (store.packages.some(p => p.id === pid)) {
               unlocked.add(pid);
             }
           });
         } else if (t.isBundle) {
-          (store.settings.bundlePackages || []).forEach(bp => unlocked.add(bp));
+          const matchedBundle = (store.settings.bundles || []).find(b => b.name && b.name === t.pkg);
+          const list = (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0)
+            ? matchedBundle.packageIds
+            : (store.settings.bundlePackages || []);
+          list.forEach(bp => unlocked.add(bp));
         }
       });
 
       return Array.from(unlocked);
+    }
+
+    function hasUserCompletedPackage(userId, pkgId) {
+      if (!userId || !pkgId) return false;
+      return store.history.some(h => String(h.userId) === String(userId) && String(h.pkgId) === String(pkgId));
     }
 
     // =========================================================================
@@ -3293,6 +3417,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (Array.isArray(histRes.data)) {
           store.history = histRes.data.map(mapHistoryRow);
         }
+
+        // Sinkronkan currentUser (paket_terbuka & cache localStorage) setelah users, tokens, dan history dimuat
+        syncCurrentUserState();
 
         // Re-render tampilan aktif
         if (!document.getElementById('view-landing').classList.contains('hidden')) renderLandingPackages();
@@ -4503,7 +4630,16 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     async function logoutUser() {
+      const activeUser = getCurrentUser();
+      examSession.active = false;
+      clearInterval(examSession.timerInterval);
+      stopExamHeartbeat();
+      if (activeUser) {
+        clearActiveExamSession(activeUser.id);
+        await releaseExamSessionLock(activeUser.id);
+      }
       store.currentUserId = null;
+      appState.currentUser = null;
       saveSessionState();
       if (db && db.auth) {
         try { await db.auth.signOut(); } catch (e) {}
@@ -4536,22 +4672,27 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const unlockedCount = readyPackages.filter(p => p.free || unlockedList.includes(p.id)).length;
       document.getElementById('peserta-unlocked-badge').textContent = `Paket Siap Terbuka: ${unlockedCount} dari ${totalPkgs}`;
 
-      // Daftar Paket Try Out (Ringkas: HANYA 2 Kartu Utama — Mini TO & Simulasi SKD TO)
+      // Daftar Paket Try Out (2 Kartu Utama — Mini TO & Simulasi SKD TO + daftar seri terbuka)
       const gridEl = document.getElementById('peserta-packages-grid');
       const miniPkg = store.packages.find(p => p.free || p.id === 'mini-to') || null;
       const paidSkdPkgs = store.packages.filter(p => !p.free);
       const readySkdPkgs = paidSkdPkgs.filter(p => !p.comingSoon);
       const comingSoonSkdCount = paidSkdPkgs.filter(p => p.comingSoon).length;
-      const unlockedSkdCount = readySkdPkgs.filter(p => unlockedList.includes(p.id)).length;
+      const unlockedReadySkdPkgs = readySkdPkgs.filter(p => unlockedList.includes(p.id));
+      const unlockedSkdCount = unlockedReadySkdPkgs.length;
       const miniQCount = miniPkg ? store.questions.filter(q => q.pkgId === miniPkg.id).length : 0;
+      const miniCompleted = miniPkg ? hasUserCompletedPackage(user.id, miniPkg.id) : false;
 
       const miniCardHtml = miniPkg ? `
         <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between card-hover">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${miniPkg.comingSoon ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]'}">
-                ${miniPkg.comingSoon ? 'Coming Soon' : 'Diagnostik Gratis'}
-              </span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${miniPkg.comingSoon ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]'}">
+                  ${miniPkg.comingSoon ? 'Coming Soon' : 'Diagnostik Gratis'}
+                </span>
+                ${!miniPkg.comingSoon && miniCompleted ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8FAFC] text-[#0F172A] border border-slate-200">Sudah Dikerjakan</span>` : ''}
+              </div>
               <span class="text-xs font-semibold text-slate-400">${miniQCount} / ${miniPkg.totalTarget} Soal</span>
             </div>
             <h4 class="text-base font-extrabold text-[#0F172A] mt-3">${escapeHtml(miniPkg.name || 'Mini TO Diagnostik Gratis')}</h4>
@@ -4562,9 +4703,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           <div class="mt-5">
             ${miniPkg.comingSoon
               ? `<button type="button" disabled class="w-full py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed">Coming Soon</button>`
-              : `<button type="button" onclick="prepareExamSession('${escapeHtml(miniPkg.id)}')" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 transition">
-                  <span>Mulai Mini TO Sekarang</span>
-                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              : `<button type="button" onclick="prepareExamSession('${escapeHtml(miniPkg.id)}')" class="w-full py-2.5 rounded-xl text-xs font-bold text-white ${miniCompleted ? 'bg-[#0F172A] hover:bg-slate-800' : 'bg-[#F43F5E] hover:bg-[#E11D48]'} inline-flex items-center justify-center gap-1.5 transition">
+                  ${miniCompleted ? '<i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}
                 </button>`
             }
           </div>
@@ -4574,6 +4714,30 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           Paket Mini TO belum tersedia di database.
         </div>
       `;
+
+      const unlockedSkdItemsHtml = unlockedReadySkdPkgs.length > 0 ? `
+        <div class="mt-3.5 pt-3 border-t border-slate-100 space-y-2 max-h-52 overflow-y-auto pr-0.5">
+          <div class="text-[11px] font-bold text-[#0F172A] flex items-center justify-between">
+            <span>Paket SKD Aktif Anda</span>
+            <span class="text-[10px] font-semibold text-slate-400">Akses Tanpa Batas</span>
+          </div>
+          ${unlockedReadySkdPkgs.map(pkg => {
+            const qCount = store.questions.filter(q => q.pkgId === pkg.id).length;
+            const isCompleted = hasUserCompletedPackage(user.id, pkg.id);
+            return `
+              <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</div>
+                  <div class="text-[10px] text-slate-500">${qCount} / ${pkg.totalTarget} Soal • ${pkg.durationMin} Menit${isCompleted ? ' • Selesai' : ''}</div>
+                </div>
+                <button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isCompleted ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">
+                  ${isCompleted ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span><i data-lucide="arrow-right" class="w-3 h-3"></i>'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
 
       const skdCardHtml = `
         <div class="bg-white border-2 border-[#0F172A] rounded-2xl p-5 flex flex-col justify-between card-hover">
@@ -4590,6 +4754,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">Terbuka: ${unlockedSkdCount} dari ${readySkdPkgs.length} Seri</span>
               <span class="px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]">Mulai ${formatRupiah(getEffectiveSatuanPrice())}</span>
             </div>
+            ${unlockedSkdItemsHtml}
           </div>
           <div class="mt-5">
             <button type="button" onclick="switchPesertaSection('beli')" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition">
@@ -4626,21 +4791,23 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             <div class="mt-3 space-y-2 max-h-72 overflow-y-auto pr-1">
               ${paidPkgs.length > 0 ? paidPkgs.map(pkg => {
                 const isPkgOpen = !pkg.comingSoon && unlockedList.includes(pkg.id);
+                const isPkgCompleted = isPkgOpen && hasUserCompletedPackage(user.id, pkg.id);
                 const qTotal = store.questions.filter(q => q.pkgId === pkg.id).length;
                 const safePkgLabel = escapeHtml(`Paket Satuan: ${pkg.name}`).replace(/'/g, '&#39;');
                 return `
-                  <div class="p-3 rounded-xl bg-white border ${pkg.comingSoon ? 'border-slate-200 opacity-75' : 'border-slate-200'} flex items-center justify-between gap-2">
+                  <div class="p-3 rounded-xl bg-white border ${pkg.comingSoon ? 'border-slate-200 opacity-75' : (isPkgOpen ? 'border-[#FECDD3]' : 'border-slate-200')} flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
+                      <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</span>
                         ${pkg.comingSoon ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">Coming Soon</span>` : ''}
+                        ${isPkgOpen ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">Aktif</span>` : ''}
                       </div>
-                      <div class="text-[10px] text-slate-500">${qTotal} / ${pkg.totalTarget} Soal • ${pkg.durationMin} Menit</div>
+                      <div class="text-[10px] text-slate-500">${qTotal} / ${pkg.totalTarget} Soal • ${pkg.durationMin} Menit${isPkgCompleted ? ' • Sudah Dikerjakan' : ''}</div>
                     </div>
                     ${pkg.comingSoon
                       ? `<button type="button" disabled class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shrink-0">Coming Soon</button>`
                       : (isPkgOpen
-                        ? `<button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] hover:bg-rose-100 shrink-0 transition">Terbuka • Mulai</button>`
+                        ? `<button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isPkgCompleted ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">${isPkgCompleted ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span>'}</button>`
                         : `<button type="button" onclick="orderTokenViaWa('${safePkgLabel}', ${getEffectiveSatuanPrice()})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white hover:bg-slate-800 shrink-0 transition">Pesan WA</button>`
                       )
                     }
@@ -4664,13 +4831,20 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         const includedObjs = (bundle.packageIds || [])
           .map(id => store.packages.find(p => p.id === id))
           .filter(Boolean);
+        const readyIncluded = includedObjs.filter(p => !p.comingSoon);
+        const allReadyUnlocked = readyIncluded.length > 0 && readyIncluded.every(p => unlockedList.includes(p.id));
+        const allReadyCompleted = allReadyUnlocked && readyIncluded.every(p => hasUserCompletedPackage(user.id, p.id));
+        const nextBundleTarget = readyIncluded.find(p => !hasUserCompletedPackage(user.id, p.id)) || readyIncluded[0] || null;
         const safeBundleLabel = escapeHtml(bundle.name || 'Paket Bundling').replace(/'/g, '&#39;');
         return `
           <div class="bg-[#FFF1F2]/40 border-2 border-[#F43F5E] rounded-2xl p-5 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F43F5E] text-white">Paket Bundling</span>
-                ${hasBDisc ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-white">Hemat ${formatRupiah(bNorm - bDisc)}</span>` : ''}
+                ${allReadyUnlocked
+                  ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-white">Semua Paket Aktif</span>`
+                  : (hasBDisc ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-white">Hemat ${formatRupiah(bNorm - bDisc)}</span>` : '')
+                }
               </div>
               <h3 class="text-lg font-bold text-[#0F172A] mt-3">${escapeHtml(bundle.name || 'Paket Bundling')}</h3>
               <div class="mt-2">
@@ -4678,19 +4852,39 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 <div class="text-2xl font-extrabold text-[#F43F5E]">${formatRupiah(effPrice)}</div>
               </div>
               <div class="mt-3 text-xs text-slate-600">
-                <div class="font-bold text-[#0F172A] mb-1">Paket TO yang termasuk (${includedObjs.length} Paket):</div>
-                <ul class="space-y-1">
+                <div class="font-bold text-[#0F172A] mb-1.5">Paket TO yang termasuk (${includedObjs.length} Paket):</div>
+                <ul class="space-y-1.5">
                   ${includedObjs.length > 0
-                    ? includedObjs.map(p => `<li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-[#F43F5E] shrink-0"></i><span>${escapeHtml(p.name)}${p.comingSoon ? ' <em class="text-slate-400">(Coming Soon)</em>' : ''}</span></li>`).join('')
+                    ? includedObjs.map(p => {
+                        const isItemOpen = !p.comingSoon && unlockedList.includes(p.id);
+                        const isItemDone = isItemOpen && hasUserCompletedPackage(user.id, p.id);
+                        return `
+                          <li class="flex items-center justify-between gap-2 ${isItemOpen ? 'p-2 rounded-xl bg-white border border-[#FECDD3]' : ''}">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                              <i data-lucide="check" class="w-3.5 h-3.5 text-[#F43F5E] shrink-0"></i>
+                              <span class="truncate ${isItemOpen ? 'font-bold text-[#0F172A]' : ''}">${escapeHtml(p.name)}${p.comingSoon ? ' <em class="text-slate-400">(Coming Soon)</em>' : ''}</span>
+                            </div>
+                            ${isItemOpen
+                              ? `<button type="button" onclick="prepareExamSession('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isItemDone ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">${isItemDone ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span>'}</button>`
+                              : ''
+                            }
+                          </li>
+                        `;
+                      }).join('')
                     : '<li class="text-slate-400">Belum ada paket dipilih Admin.</li>'
                   }
                 </ul>
               </div>
             </div>
-            <button type="button" onclick="orderTokenViaWa('${safeBundleLabel}', ${effPrice})" class="mt-5 w-full py-2.5 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition">
-              <i data-lucide="message-circle" class="w-4 h-4"></i>
-              <span>Pesan ${escapeHtml(bundle.name || 'Bundling')} via WA</span>
-            </button>
+            ${allReadyUnlocked && nextBundleTarget
+              ? `<button type="button" onclick="prepareExamSession('${escapeHtml(nextBundleTarget.id)}')" class="mt-5 w-full py-2.5 rounded-xl text-xs font-bold text-white ${allReadyCompleted ? 'bg-[#0F172A] hover:bg-slate-800' : 'bg-[#F43F5E] hover:bg-[#E11D48]'} inline-flex items-center justify-center gap-2 transition">
+                  ${allReadyCompleted ? '<i data-lucide="rotate-ccw" class="w-4 h-4 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}
+                </button>`
+              : `<button type="button" onclick="orderTokenViaWa('${safeBundleLabel}', ${effPrice})" class="mt-5 w-full py-2.5 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-2 transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>Pesan ${escapeHtml(bundle.name || 'Bundling')} via WA</span>
+                </button>`
+            }
           </div>
         `;
       }).join('');
@@ -4822,13 +5016,85 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (window.lucide) lucide.createIcons();
     }
 
+    function resolveTokenPackageIds(mappedTok, user) {
+      const validIds = new Set(store.packages.map(p => p.id));
+      const paidAllIds = store.packages.filter(p => !p.free).map(p => p.id);
+      const paidReadyIds = store.packages.filter(p => !p.free && !p.comingSoon).map(p => p.id);
+      const resolved = [];
+
+      // 1. Cek field package_id eksplisit (satuan, multi-seri dipisah koma, ALL/SEMUA, atau BUNDLE)
+      if (Array.isArray(mappedTok.packageIds) && mappedTok.packageIds.length > 0) {
+        mappedTok.packageIds.forEach(rawPid => {
+          const pid = String(rawPid || '').trim();
+          const up = pid.toUpperCase();
+          if (up === 'ALL' || up === 'SEMUA' || up === 'ALL_TO') {
+            paidAllIds.forEach(id => resolved.push(id));
+          } else if (up === 'BUNDLE') {
+            const matchedBundle = (store.settings.bundles || []).find(
+              b => b.name && String(b.name).trim().toLowerCase() === String(mappedTok.pkg || '').trim().toLowerCase()
+            );
+            const bIds = (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0)
+              ? matchedBundle.packageIds
+              : ((store.settings.bundlePackages && store.settings.bundlePackages.length > 0) ? store.settings.bundlePackages : paidReadyIds);
+            bIds.forEach(id => { if (validIds.has(id)) resolved.push(id); });
+          } else if (validIds.has(pid)) {
+            resolved.push(pid);
+          }
+        });
+      }
+
+      // 2. Jika belum ketemu dan token bertipe Bundle
+      if (resolved.length === 0 && mappedTok.isBundle) {
+        const pkgLabelLower = String(mappedTok.pkg || '').trim().toLowerCase();
+        const matchedBundle = (store.settings.bundles || []).find(
+          b => b.name && String(b.name).trim().toLowerCase() === pkgLabelLower
+        );
+        if (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0) {
+          matchedBundle.packageIds.forEach(id => { if (validIds.has(id)) resolved.push(id); });
+        } else if (store.settings.bundlePackages && store.settings.bundlePackages.length > 0) {
+          store.settings.bundlePackages.forEach(id => { if (validIds.has(id)) resolved.push(id); });
+        } else {
+          paidAllIds.forEach(id => resolved.push(id));
+        }
+      }
+
+      // 3. Jika token satuan dengan nama paket tertulis di target_paket (mis. "TO 1", "Try Out SKD 2")
+      if (resolved.length === 0 && mappedTok.pkg) {
+        const labelLower = String(mappedTok.pkg).toLowerCase();
+        const exactPkg = store.packages.find(p =>
+          !p.free && (
+            p.id.toLowerCase() === labelLower ||
+            p.name.toLowerCase() === labelLower ||
+            labelLower.includes(p.name.toLowerCase()) ||
+            labelLower.includes(p.id.toLowerCase())
+          )
+        );
+        if (exactPkg) resolved.push(exactPkg.id);
+      }
+
+      // 4. Fallback token satuan generik: buka paket SKD siap berikutnya yang masih terkunci
+      if (resolved.length === 0) {
+        const unlockedNow = getUnlockedPackagesForUser(user);
+        const nextLocked = store.packages.find(p => !p.free && !p.comingSoon && !unlockedNow.includes(p.id))
+          || store.packages.find(p => !p.free && !p.comingSoon)
+          || store.packages.find(p => !p.free);
+        if (nextLocked) resolved.push(nextLocked.id);
+      }
+
+      return Array.from(new Set(resolved));
+    }
+
     async function handleRedeemToken(e) {
       e.preventDefault();
       const user = getCurrentUser();
       if (!user || !db) return;
 
-      const code = document.getElementById('input-redeem-token').value.trim().toUpperCase();
+      const codeInput = document.getElementById('input-redeem-token');
+      const code = (codeInput?.value || '').trim().toUpperCase();
       if (!code) return;
+
+      const btn = document.getElementById('btn-redeem-token') || e.target.querySelector('button[type="submit"]');
+      setButtonLoading(btn, true, 'Mengaktifkan...', false);
 
       try {
         const { data: tokRows, error: findErr } = await db
@@ -4850,26 +5116,29 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           return;
         }
 
-        // Tentukan paket apa saja yang dibuka oleh token ini
-        const unlockedNow = getUnlockedPackagesForUser(user);
-        let packageIdsToSave = [];
-        if (mappedTok.packageIds.length > 0 && mappedTok.packageIds.some(pid => store.packages.some(p => p.id === pid))) {
-          packageIdsToSave = mappedTok.packageIds.filter(pid => store.packages.some(p => p.id === pid));
-        } else if (mappedTok.isBundle) {
-          const matchedBundle = (store.settings.bundles || []).find(b => b.name && b.name === mappedTok.pkg);
-          if (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0) {
-            packageIdsToSave = [...matchedBundle.packageIds];
-          } else {
-            packageIdsToSave = (store.settings.bundlePackages && store.settings.bundlePackages.length > 0)
-              ? [...store.settings.bundlePackages]
-              : store.packages.filter(p => !p.free && !p.comingSoon).map(p => p.id);
-          }
-        } else {
-          const nextLocked = store.packages.find(p => !p.free && !p.comingSoon && !unlockedNow.includes(p.id))
-            || store.packages.find(p => !p.free && !p.comingSoon);
-          if (nextLocked) packageIdsToSave = [nextLocked.id];
+        // 1. Ambil daftar seri paket TO yang terhubung dengan token ini (satuan / bundling / semua seri)
+        const packageIdsToSave = resolveTokenPackageIds(mappedTok, user);
+        if (packageIdsToSave.length === 0) {
+          showToast('Tidak ditemukan seri paket TO yang terhubung dengan token ini.');
+          return;
         }
 
+        // 2. Ambil paket_terbuka terbaru dari public.peserta agar tidak menimpa seri yang sudah terbuka sebelumnya
+        const { data: freshPesertaRow } = await db
+          .from('peserta')
+          .select('paket_terbuka')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        const existingDbPaket = parsePaketTerbukaArray(freshPesertaRow?.paket_terbuka);
+        const existingLocalPaket = parsePaketTerbukaArray(user.paket_terbuka);
+        const mergedPaketTerbuka = Array.from(new Set([
+          ...existingDbPaket,
+          ...existingLocalPaket,
+          ...packageIdsToSave
+        ]));
+
+        // 3. Tandai token sudah dipakai pada tabel tokens
         const { error: updTokErr } = await db
           .from('tokens')
           .update({
@@ -4887,18 +5156,51 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
         if (updTokErr) throw updTokErr;
 
-        await db
+        // 4. Simpan paket_terbuka (array JSON tanpa duplikat) & token_aktif permanen ke public.peserta
+        const { error: updUserErr } = await db
           .from('peserta')
-          .update({ token_aktif: code })
+          .update({
+            token_aktif: code,
+            paket_terbuka: mergedPaketTerbuka
+          })
           .eq('id', user.id);
 
+        if (updUserErr) throw updUserErr;
+
+        // 5. Perbarui langsung currentUser di store, appState, dan localStorage tanpa refresh/login ulang
+        user.activeToken = code;
+        user.paket_terbuka = mergedPaketTerbuka;
+        saveCachedUserPaketTerbuka(user.id, mergedPaketTerbuka);
+        syncCurrentUserState();
+
+        const tokIdx = store.tokens.findIndex(t => t.code === (rawTok.kode_token || code));
+        if (tokIdx >= 0) {
+          store.tokens[tokIdx] = {
+            ...store.tokens[tokIdx],
+            status: 'Terpakai',
+            isUsed: true,
+            userName: user.nama,
+            userWa: user.wa,
+            userEmail: user.email,
+            packageIds: packageIdsToSave
+          };
+        }
+
         e.target.reset();
-        await refreshAllFromSupabase(false);
         renderDashboardPeserta();
-        showToast('Token berhasil diaktifkan! Paket ujian telah terbuka.');
+
+        const unlockedNames = packageIdsToSave
+          .map(pid => store.packages.find(p => p.id === pid)?.name || pid)
+          .join(', ');
+        showToast(`Token berhasil diaktifkan! Akses terbuka: ${unlockedNames}.`);
+
+        // Sinkronkan data lain di latar belakang
+        refreshAllFromSupabase(false);
       } catch (err) {
         console.error('Redeem token error:', err);
         showToast('Gagal mengaktifkan token: ' + (err.message || err));
+      } finally {
+        setButtonLoading(btn, false);
       }
     }
 
@@ -4932,17 +5234,213 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     // =========================================================================
-    // 4. RUANG UJIAN CAT BKN
+    // 4. RUANG UJIAN CAT BKN & KUNCI SESI TUNGGAL (1 AKUN = 1 PERANGKAT / TAB)
     // =========================================================================
-    function prepareExamSession(pkgId) {
+    const EXAM_SESSION_CONFLICT_MSG = 'Akun Anda sedang aktif mengerjakan Try Out di perangkat atau tab lain. Satu akun hanya dapat digunakan mengerjakan ujian pada 1 perangkat dalam waktu bersamaan.';
+
+    function showSessionConflictModal(message, activePaket = '') {
+      const msgEl = document.getElementById('session-conflict-message');
+      if (msgEl) {
+        msgEl.textContent = message || EXAM_SESSION_CONFLICT_MSG;
+      }
+      const pkgBox = document.getElementById('session-conflict-pkg-box');
+      if (pkgBox) {
+        if (activePaket && String(activePaket).trim()) {
+          pkgBox.textContent = `Sesi aktif terdeteksi pada paket: ${String(activePaket).trim()}`;
+          pkgBox.classList.remove('hidden');
+        } else {
+          pkgBox.textContent = '';
+          pkgBox.classList.add('hidden');
+        }
+      }
+      openModal('modal-session-conflict');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function isExamLockOwnedByOtherTab(lockRow) {
+      if (!lockRow) return false;
+      const activeId = String(lockRow.active_exam_session_id || '').trim();
+      if (!activeId || activeId === TAB_SESSION_ID) return false;
+      const hbTime = lockRow.active_exam_heartbeat ? new Date(lockRow.active_exam_heartbeat).getTime() : 0;
+      if (!hbTime || isNaN(hbTime)) return false;
+      return (Date.now() - hbTime) < EXAM_LOCK_TTL_MS;
+    }
+
+    async function checkAndAcquireExamSessionLock(user, pkg, acquireNow = false) {
+      if (!user || !db) return { allowed: true };
+      try {
+        const { data: lockRow, error: readErr } = await db
+          .from('peserta')
+          .select('active_exam_session_id, active_exam_heartbeat, active_exam_paket')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (readErr) {
+          console.warn('Exam session lock read warning:', readErr);
+          return { allowed: true };
+        }
+
+        if (isExamLockOwnedByOtherTab(lockRow)) {
+          return {
+            allowed: false,
+            activePaket: lockRow?.active_exam_paket || '',
+            reason: EXAM_SESSION_CONFLICT_MSG
+          };
+        }
+
+        if (acquireNow) {
+          const nowIso = new Date().toISOString();
+          const paketLabel = pkg?.name || pkg?.id || 'Simulasi CAT';
+          const { error: writeErr } = await db
+            .from('peserta')
+            .update({
+              active_exam_session_id: TAB_SESSION_ID,
+              active_exam_heartbeat: nowIso,
+              active_exam_paket: paketLabel
+            })
+            .eq('id', user.id);
+
+          if (writeErr) {
+            console.warn('Exam session lock write warning:', writeErr);
+          } else {
+            user.activeExamSessionId = TAB_SESSION_ID;
+            user.activeExamHeartbeat = nowIso;
+            user.activeExamPaket = paketLabel;
+            examSession.lockOwned = true;
+          }
+        }
+        return { allowed: true };
+      } catch (err) {
+        console.warn('Exam session lock error:', err);
+        return { allowed: true };
+      }
+    }
+
+    function stopExamHeartbeat() {
+      if (examSession.heartbeatInterval) {
+        clearInterval(examSession.heartbeatInterval);
+        examSession.heartbeatInterval = null;
+      }
+    }
+
+    function startExamHeartbeat() {
+      stopExamHeartbeat();
+      const uid = examSession.userId || getCurrentUser()?.id;
+      if (!uid || !db) return;
+
+      examSession.heartbeatInterval = setInterval(async () => {
+        if (!examSession.active || !db || !navigator.onLine) return;
+        const currentUid = examSession.userId || getCurrentUser()?.id;
+        if (!currentUid) return;
+
+        try {
+          const { data: lockRow, error: readErr } = await db
+            .from('peserta')
+            .select('active_exam_session_id, active_exam_paket')
+            .eq('id', currentUid)
+            .maybeSingle();
+
+          if (readErr) return;
+
+          const dbSessionId = String(lockRow?.active_exam_session_id || '').trim();
+          if (dbSessionId && dbSessionId !== TAB_SESSION_ID) {
+            // Sesi ujian diambil alih oleh perangkat/tab lain: hentikan ujian di tab lama
+            examSession.active = false;
+            examSession.lockOwned = false;
+            clearInterval(examSession.timerInterval);
+            stopExamHeartbeat();
+            clearActiveExamSession(currentUid);
+            closeModal('modal-offline');
+            closeModal('modal-confirm-finish');
+            navigateTo('dashboard');
+            showSessionConflictModal(
+              'Sesi ujian pada tab ini dihentikan otomatis karena akun Anda sedang aktif mengerjakan Try Out di perangkat atau tab lain. Satu akun hanya dapat digunakan mengerjakan ujian pada 1 perangkat dalam waktu bersamaan.',
+              lockRow?.active_exam_paket || ''
+            );
+            return;
+          }
+
+          const nowIso = new Date().toISOString();
+          const pkgObj = store.packages.find(p => p.id === examSession.pkgId);
+          await db
+            .from('peserta')
+            .update({
+              active_exam_session_id: TAB_SESSION_ID,
+              active_exam_heartbeat: nowIso,
+              active_exam_paket: pkgObj?.name || examSession.pkgId || 'Simulasi CAT'
+            })
+            .eq('id', currentUid);
+
+          const u = getCurrentUser();
+          if (u && u.id === currentUid) {
+            u.activeExamSessionId = TAB_SESSION_ID;
+            u.activeExamHeartbeat = nowIso;
+          }
+        } catch (hbErr) {
+          console.warn('Exam heartbeat warning:', hbErr);
+        }
+      }, EXAM_HEARTBEAT_INTERVAL_MS);
+    }
+
+    async function releaseExamSessionLock(userId = null) {
+      stopExamHeartbeat();
+      const uid = userId || examSession.userId || getCurrentUser()?.id;
+      examSession.lockOwned = false;
+      if (!uid || !db) return;
+
+      try {
+        await db
+          .from('peserta')
+          .update({
+            active_exam_session_id: null,
+            active_exam_heartbeat: null,
+            active_exam_paket: null
+          })
+          .eq('id', uid)
+          .eq('active_exam_session_id', TAB_SESSION_ID);
+
+        const u = store.users.find(item => item.id === uid);
+        if (u && (!u.activeExamSessionId || u.activeExamSessionId === TAB_SESSION_ID)) {
+          u.activeExamSessionId = null;
+          u.activeExamHeartbeat = null;
+          u.activeExamPaket = null;
+        }
+      } catch (relErr) {
+        console.warn('Release exam session lock warning:', relErr);
+      }
+    }
+
+    async function prepareExamSession(pkgId) {
+      const user = getCurrentUser();
+      if (!user) {
+        navigateTo('auth');
+        return;
+      }
       const pkg = store.packages.find(p => p.id === pkgId);
       if (!pkg) return;
       if (pkg.comingSoon) {
         showToast(`Paket "${pkg.name}" saat ini berstatus Coming Soon dan belum dapat dikerjakan.`);
         return;
       }
+
+      // Pastikan paket gratis atau sudah terbuka di paket_terbuka peserta
+      const unlockedList = getUnlockedPackagesForUser(user);
+      if (!pkg.free && !unlockedList.includes(pkg.id)) {
+        showToast(`Paket "${pkg.name}" masih terkunci. Silakan aktifkan token atau pesan paket terlebih dahulu.`);
+        switchPesertaSection('beli');
+        return;
+      }
+
+      // Cek Kunci Sesi Tunggal (1 Akun = 1 Perangkat / Tab Aktif) sebelum masuk modal Tata Tertib
+      const lockCheck = await checkAndAcquireExamSessionLock(user, pkg, false);
+      if (!lockCheck.allowed) {
+        showSessionConflictModal(lockCheck.reason, lockCheck.activePaket);
+        return;
+      }
+
+      const isRepeat = hasUserCompletedPackage(user.id, pkg.id);
       examSession.pkgId = pkgId;
-      document.getElementById('tt-pkg-subtitle').textContent = `${pkg.name} • Durasi ${pkg.durationMin} Menit`;
+      document.getElementById('tt-pkg-subtitle').textContent = `${pkg.name} • Durasi ${pkg.durationMin} Menit${isRepeat ? ' • Mode Kerjakan Ulang' : ''}`;
       document.getElementById('tt-agree-check').checked = false;
       document.getElementById('tt-start-btn').disabled = true;
       openModal('modal-tatatertib');
@@ -5142,10 +5640,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         document.getElementById('exam-active-workspace').classList.add('hidden');
         examSession.active = false;
         clearActiveExamSession();
+        releaseExamSessionLock(user?.id);
       } else {
         document.getElementById('exam-empty-state').classList.add('hidden');
         document.getElementById('exam-active-workspace').classList.remove('hidden');
         startExamTimer();
+        startExamHeartbeat();
         renderExamWorkspace();
         if (!navigator.onLine) showOfflineExamOverlay(true);
       }
@@ -5164,6 +5664,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const pkgQuestions = store.questions.filter(q => q.pkgId === saved.pkgId);
       if (pkgQuestions.length === 0) {
         clearActiveExamSession(user.id);
+        return false;
+      }
+
+      // Pastikan sesi tidak sedang dikuasai tab/perangkat lain sebelum melanjutkan sesi tersimpan
+      const lockRes = await checkAndAcquireExamSessionLock(user, pkg, true);
+      if (!lockRes.allowed) {
+        clearActiveExamSession(user.id);
+        showSessionConflictModal(lockRes.reason, lockRes.activePaket);
         return false;
       }
 
@@ -5196,6 +5704,25 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     async function confirmStartExamSession() {
+      const user = getCurrentUser();
+      const pkg = store.packages.find(p => p.id === examSession.pkgId);
+      if (!user || !pkg) {
+        closeModal('modal-tatatertib');
+        return;
+      }
+
+      // Kunci sesi ujian tunggal (1 Akun = 1 Perangkat / Tab Aktif) di Supabase sebelum memulai
+      const startBtn = document.getElementById('tt-start-btn');
+      setButtonLoading(startBtn, true, 'Memverifikasi sesi...', false);
+      const lockRes = await checkAndAcquireExamSessionLock(user, pkg, true);
+      setButtonLoading(startBtn, false);
+
+      if (!lockRes.allowed) {
+        closeModal('modal-tatatertib');
+        showSessionConflictModal(lockRes.reason, lockRes.activePaket);
+        return;
+      }
+
       closeModal('modal-tatatertib');
 
       // Ambil butir soal terbaru langsung dari Supabase `bank_soal`
@@ -5214,8 +5741,6 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         } catch (e) {}
       }
 
-      const user = getCurrentUser();
-      const pkg = store.packages.find(p => p.id === examSession.pkgId);
       const pkgQuestions = store.questions.filter(q => q.pkgId === examSession.pkgId);
 
       // Cek apakah peserta punya sesi ujian aktif yang belum disubmit untuk paket ini
@@ -5234,7 +5759,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         examSession.remainingSeconds = Math.max(1, Number(saved.remainingSeconds || (pkg?.durationMin || 20) * 60) - elapsedSec);
         examSession.violations = Number(saved.violations || 0);
       } else {
-        // Sesi baru: acak urutan soal secara Fisher-Yates di dalam tiap subtes (TWK, TIU, TKP)
+        // Sesi baru (atau Kerjakan Ulang): acak urutan soal secara Fisher-Yates & mulai timer penuh
         orderedQuestions = shuffleQuestionsBySubtes(pkgQuestions);
         orderedQuestions.forEach(q => {
           optMap[q.id] = buildOptionOrderForQuestion(q);
@@ -5792,7 +6317,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     async function finishExamSession() {
       examSession.active = false;
       clearInterval(examSession.timerInterval);
+      stopExamHeartbeat();
       closeModal('modal-offline');
+
+      const user = getCurrentUser();
+      // Lepas kunci sesi tunggal di Supabase (tidak pernah menghapus atau mengunci paket_terbuka peserta)
+      await releaseExamSessionLock(user?.id);
 
       let twk = 0, tiu = 0, tkp = 0, benar = 0, salah = 0;
       examSession.questions.forEach((q, idx) => {
@@ -5834,7 +6364,6 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         optionOrderMap: { ...examSession.optionOrderMap }
       };
 
-      const user = getCurrentUser();
       if (user && db) {
         try {
           const { data: savedRow, error } = await db
@@ -6036,10 +6565,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       exitExamToDashboard();
     }
 
-    function exitExamToDashboard() {
+    async function exitExamToDashboard() {
       examSession.active = false;
       clearInterval(examSession.timerInterval);
+      stopExamHeartbeat();
       closeModal('modal-offline');
+      const user = getCurrentUser();
+      clearActiveExamSession(user?.id);
+      await releaseExamSessionLock(user?.id);
       navigateTo('dashboard');
     }
 

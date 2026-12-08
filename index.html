@@ -2869,6 +2869,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       },
       landing: { ...DEFAULT_LANDING_CONFIG },
       bank_soal: [],
+      tokens: [],
       currentUser: null
     };
     window.appState = appState;
@@ -3076,6 +3077,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       appState.pengaturan.coming_soon_ids = Array.isArray(store.settings.comingSoonIds) ? store.settings.comingSoonIds : [];
       appState.landing = { ...DEFAULT_LANDING_CONFIG, ...(store.settings.landingConfig || {}) };
       appState.bank_soal = store.questions;
+      appState.tokens = store.tokens;
       syncCurrentUserState();
       saveLocalSettingsCache();
     }
@@ -3396,12 +3398,45 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     }
 
     function mapTokenRow(row) {
-      const code = String(row.kode_token || row.code || row.token_code || '').toUpperCase();
-      const rawStatus = String(row.status || row.status_token || '').toLowerCase();
-      const isUsed = Boolean(row.is_used) || rawStatus === 'terpakai' || rawStatus === 'used';
+      if (!row || typeof row !== 'object') {
+        return {
+          id: '-',
+          code: '-',
+          kode_token: '-',
+          token_code: '-',
+          userId: null,
+          userName: '-',
+          pemilik_nama: '-',
+          userWa: '-',
+          pemilik_wa: '-',
+          userEmail: '',
+          pemilik_email: '',
+          user_email: '',
+          pkg: '-',
+          target_paket: '',
+          package_id: '',
+          jenis_paket: '',
+          package_type: '',
+          isBundle: false,
+          packageIds: [],
+          nominal: 0,
+          note: '-',
+          status: 'Aktif',
+          status_token: 'aktif',
+          isUsed: false,
+          is_used: false,
+          createdAt: null
+        };
+      }
+
+      const code = String(row.kode_token || row.code || row.token_code || '-').trim().toUpperCase();
+      const rawStatusStr = String(row.status_token || row.status || (row.is_used ? 'terpakai' : 'aktif')).trim();
+      const rawStatusLower = rawStatusStr.toLowerCase();
+      const isUsed = Boolean(row.is_used) || rawStatusLower === 'terpakai' || rawStatusLower === 'used';
       const isBundle = String(row.package_type || '').toLowerCase() === 'bundle'
         || String(row.jenis_paket || '').toUpperCase().startsWith('BUNDLE')
-        || String(row.target_paket || '').toLowerCase().includes('bundle');
+        || String(row.target_paket || '').toLowerCase().includes('bundle')
+        || String(row.target_paket || '').toLowerCase().includes('bundling');
 
       let nominal = isBundle ? getEffectiveBundlePrice() : getEffectiveSatuanPrice();
       let note = '-';
@@ -3420,20 +3455,35 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         .map(s => s.trim())
         .filter(Boolean);
 
+      const ownerDisplay = row.pemilik_nama || row.pemilik_email || row.user_email || '-';
+      const pkgDisplay = row.target_paket || row.package_id || row.jenis_paket || row.package_type || '-';
+
       return {
         id: row.id ? String(row.id) : code,
         code,
+        kode_token: row.kode_token || code,
+        token_code: row.token_code || code,
         userId: row.user_id ? String(row.user_id) : null,
-        userName: row.pemilik_nama || 'Peserta',
+        userName: ownerDisplay,
+        pemilik_nama: row.pemilik_nama || '',
         userWa: row.pemilik_wa || '-',
+        pemilik_wa: row.pemilik_wa || '',
         userEmail: (row.pemilik_email || row.user_email || '').toLowerCase(),
-        pkg: row.target_paket || (isBundle ? store.settings.bundleName : 'Paket Satuan 1 TO'),
+        pemilik_email: row.pemilik_email || '',
+        user_email: row.user_email || '',
+        pkg: pkgDisplay,
+        target_paket: row.target_paket || '',
+        package_id: row.package_id || '',
+        jenis_paket: row.jenis_paket || '',
+        package_type: row.package_type || '',
         isBundle,
         packageIds: rawPkgIds,
         nominal,
         note,
         status: isUsed ? 'Terpakai' : 'Aktif',
+        status_token: row.status_token || row.status || (isUsed ? 'terpakai' : 'aktif'),
         isUsed,
+        is_used: isUsed,
         createdAt: row.created_at || null
       };
     }
@@ -3580,7 +3630,13 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
       }
       if (Array.isArray(rawUsers)) store.users = rawUsers.map(mapUserRow);
-      if (Array.isArray(rawTokens)) store.tokens = rawTokens.map(mapTokenRow);
+      if (Array.isArray(rawTokens)) {
+        store.tokens = rawTokens.map(mapTokenRow);
+        appState.tokens = store.tokens;
+      } else if (rawTokens === null) {
+        store.tokens = [];
+        appState.tokens = [];
+      }
       if (Array.isArray(rawHistory)) store.history = rawHistory.map(mapHistoryRow);
       if (Array.isArray(rawQuestions)) store.questions = rawQuestions.map(mapQuestionRow);
 
@@ -5250,6 +5306,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       store.tokens = [];
       store.questions = [];
       store.history = [];
+      appState.tokens = [];
       appState.currentUser = null;
       saveSessionState();
       if (db && db.auth) {
@@ -7394,6 +7451,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       store.tokens = [];
       store.questions = [];
       store.history = [];
+      appState.tokens = [];
       store.settings.adminPassword = '';
       store.settings.geminiApiKey = '';
       clearAdminSessionPin();
@@ -9602,7 +9660,8 @@ Keluarkan HANYA JSON valid dengan format persis:
       `;
 
       const tbody = document.getElementById('adm-tokens-tbody');
-      if (store.tokens.length === 0) {
+      const tokenList = Array.isArray(appState.tokens) ? appState.tokens : (store.tokens || []);
+      if (tokenList.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 px-4 text-center text-slate-500">
@@ -9613,37 +9672,49 @@ Keluarkan HANYA JSON valid dengan format persis:
         return;
       }
 
-      tbody.innerHTML = store.tokens.map(t => `
-        <tr class="hover:bg-[#F8FAFC]">
-          <td class="py-3.5 px-4 font-mono font-extrabold text-[#0F172A]">${escapeHtml(t.code)}</td>
-          <td class="py-3.5 px-4">
-            <div class="font-bold text-[#0F172A]">${escapeHtml(t.userName)}</div>
-            <div class="text-[11px] text-slate-500">${escapeHtml(t.userWa)}</div>
-          </td>
-          <td class="py-3.5 px-4">
-            <div class="font-semibold text-[#0F172A]">${escapeHtml(t.pkg)}</div>
-            <div class="text-[11px] text-[#F43F5E] font-bold">${formatRupiah(t.nominal)}</div>
-          </td>
-          <td class="py-3.5 px-4 text-slate-600">${escapeHtml(t.note || '-')}</td>
-          <td class="py-3.5 px-4">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-              t.status === 'Aktif' ? 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]' : 'bg-[#F1F5F9] text-slate-600'
-            }">${escapeHtml(t.status)}</span>
-          </td>
-          <td class="py-3.5 px-4 text-right">
-            <div class="inline-flex items-center justify-end gap-1.5">
-              <button type="button" onclick="sendTokenWhatsapp('${escapeHtml(t.code)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
-                <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
-                <span>Kirim WA</span>
-              </button>
-              <button type="button" onclick="deleteAdminToken('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition" title="Hapus token">
-                <i data-lucide="trash-2" class="w-3 h-3"></i>
-                <span>Hapus</span>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = tokenList.map(t => {
+        const kodeToken = t.kode_token || t.code || t.token_code || '-';
+        const targetPaket = t.target_paket || t.package_id || t.jenis_paket || t.package_type || '-';
+        const pemilik = t.pemilik_nama || t.pemilik_email || t.user_email || '-';
+        const pemilikSub = (t.pemilik_wa && t.pemilik_wa !== '-')
+          ? t.pemilik_wa
+          : (t.userWa && t.userWa !== '-' ? t.userWa : (t.pemilik_email || t.user_email || '-'));
+        const statusRaw = String(t.status_token || t.status || (t.is_used ? 'terpakai' : 'aktif')).trim();
+        const isAktif = statusRaw.toLowerCase() === 'aktif' || (!t.is_used && !t.isUsed && statusRaw.toLowerCase() !== 'terpakai' && statusRaw.toLowerCase() !== 'used');
+        const statusLabel = isAktif ? 'Aktif' : 'Terpakai';
+        const safeCode = escapeHtml(kodeToken);
+        return `
+          <tr class="hover:bg-[#F8FAFC]">
+            <td class="py-3.5 px-4 font-mono font-extrabold text-[#0F172A]">${safeCode}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-[#0F172A]">${escapeHtml(pemilik)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(pemilikSub)}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-[#0F172A]">${escapeHtml(targetPaket)}</div>
+              <div class="text-[11px] text-[#F43F5E] font-bold">${formatRupiah(t.nominal)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(t.note || '-')}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                isAktif ? 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]' : 'bg-[#F1F5F9] text-slate-600'
+              }">${escapeHtml(statusLabel)}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button type="button" onclick="sendTokenWhatsapp('${safeCode}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
+                  <span>Kirim WA</span>
+                </button>
+                <button type="button" onclick="deleteAdminToken('${safeCode}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition" title="Hapus token">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     async function deleteAdminToken(code) {
@@ -9713,42 +9784,70 @@ Keluarkan HANYA JSON valid dengan format persis:
         packageIdStr = chosenId;
       }
 
+      const adminPin = getAdminSessionPin();
+      if (!adminPin) {
+        showToast('Sesi PIN Admin tidak ditemukan. Silakan keluar dan login ulang sebagai Admin.');
+        return;
+      }
+
       const note = document.getElementById('tok-note').value.trim() || 'Lunas';
       const code = generateTokenCode();
+      const jenisPaketStr = `${isBundle ? 'BUNDLE' : 'SATUAN'} | ${nominal} | ${note}`;
+      const targetPaketStr = isBundle
+        ? (pkgLabel || packageIdStr || 'ALL')
+        : (packageIdStr || pkgLabel || 'Paket Satuan 1 TO');
 
       const payload = {
         kode_token: code,
-        code: code,
-        token_code: code,
-        peserta_id: user.id,
+        jenis_paket: jenisPaketStr,
+        target_paket: targetPaketStr,
         pemilik_nama: user.nama,
         pemilik_wa: user.wa,
-        pemilik_email: user.email,
-        user_email: user.email,
-        target_paket: pkgLabel,
-        package_id: packageIdStr,
-        package_type: isBundle ? 'bundle' : 'satuan',
-        jenis_paket: `${isBundle ? 'BUNDLE' : 'SATUAN'} | ${nominal} | ${note}`,
-        nominal: nominal,
-        catatan: note,
-        status: 'Aktif',
-        status_token: 'aktif',
-        is_used: false
+        pemilik_email: user.email
       };
 
       try {
-        await callAdminKelolaData(
-          ['buat_token', 'tambah_token', 'insert_token', 'create_token'],
-          payload
-        );
+        // 1. Simpan token baru melalui RPC server-side `admin_kelola_data` (p_aksi: 'tambah_token')
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: 'tambah_token',
+          p_payload: payload
+        });
+
+        if (error) throw error;
+
+        const rpcRes = Array.isArray(data) ? data[0] : data;
+        if (!rpcRes || rpcRes.ok !== true) {
+          const errMsg = (rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message))
+            || 'Gagal menerbitkan token melalui server.';
+          showToast(String(errMsg));
+          return;
+        }
 
         document.getElementById('tok-note').value = '';
-        await loadAdminAllDataViaRpc();
+
+        // 2. Muat ulang seluruh data admin & daftar token terbit via RPC `admin_get_all_data`
+        const { data: allData, error: allErr } = await db.rpc('admin_get_all_data', {
+          p_pin: adminPin
+        });
+        if (allErr) throw allErr;
+
+        const allRes = Array.isArray(allData) ? allData[0] : allData;
+        if (allRes && allRes.ok === true) {
+          applyAdminRpcPayload(allRes);
+          if (Array.isArray(allRes.tokens)) {
+            store.tokens = allRes.tokens.map(mapTokenRow);
+            appState.tokens = store.tokens;
+          }
+        }
+
         renderAdminWorkspace();
-        showToast(`Token ${code} berhasil diterbitkan untuk ${user.nama}.`);
+        renderAdminTokensSection();
+        if (window.lucide) lucide.createIcons();
+        showToast(rpcRes.pesan || `Token ${code} berhasil diterbitkan untuk ${user.nama}.`);
       } catch (err) {
         console.error('Issue token RPC error:', err);
-        showToast('Gagal menerbitkan token: ' + (err.message || err));
+        showToast('Gagal menerbitkan token: ' + (err?.message || String(err)));
       }
     }
 
@@ -9778,11 +9877,12 @@ Keluarkan HANYA JSON valid dengan format persis:
     }
 
     function sendTokenWhatsapp(code) {
-      const t = store.tokens.find(item => item.code === code);
+      const list = Array.isArray(appState.tokens) ? appState.tokens : store.tokens;
+      const t = list.find(item => (item.kode_token || item.code || item.token_code) === code);
       if (!t) return;
       const filled = buildTokenWhatsappMessage(t);
 
-      const cleanWa = normalizeWa(t.userWa);
+      const cleanWa = normalizeWa(t.pemilik_wa || t.userWa);
       if (!cleanWa) {
         showToast('Nomor WhatsApp peserta tidak valid.');
         return;

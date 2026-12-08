@@ -724,12 +724,24 @@
             </form>
           </div>
 
-          <div>
+          <div id="peserta-packages-section">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-extrabold text-[#0F172A]">Daftar Paket Try Out</h3>
               <span id="peserta-unlocked-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">
                 Paket Terbuka: 0 dari 0
               </span>
+            </div>
+            <div id="token-redeem-success-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                <div class="text-xs leading-relaxed">
+                  <div class="font-extrabold text-emerald-900">Token Berhasil Diaktifkan!</div>
+                  <div id="token-redeem-success-text" class="mt-0.5 text-emerald-800 font-medium"></div>
+                </div>
+              </div>
+              <button type="button" onclick="document.getElementById('token-redeem-success-banner').classList.add('hidden')" class="text-emerald-600 hover:text-emerald-900 shrink-0" aria-label="Tutup notifikasi">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
             </div>
             <div id="peserta-packages-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           </div>
@@ -2938,86 +2950,114 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       try { sessionStorage.removeItem(ADMIN_PIN_SESSION_KEY); } catch (e) {}
     }
 
-    function expandPaketTerbukaEntries(...inputs) {
-      const paidAllIds = store.packages.filter(p => !p.free).map(p => p.id);
-      const validIds = new Set(store.packages.map(p => p.id));
-      const result = new Set();
+    function normalizePaketMatchKey(val) {
+      return String(val || '').trim().toLowerCase().replace(/[\s\-_]+/g, '');
+    }
 
-      const processEntry = (entry) => {
-        const str = String(entry || '').trim();
-        if (!str) return;
-        const lower = str.toLowerCase();
+    function extractPaketSerialNumber(val) {
+      const s = String(val || '').trim().toLowerCase();
+      if (!s) return null;
+      if (/^\d+$/.test(s)) return parseInt(s, 10);
+      const m = s.match(/(?:^|[\s\-_])(?:to|tryout|try[\s\-_]*out|skd|paket|seri)[\s\-_]*0*(\d+)(?:$|[\s\-_])/i)
+        || s.match(/0*(\d+)$/);
+      return m ? parseInt(m[1], 10) : null;
+    }
 
-        // Jika berisi 'ALL', 'SEMUA', atau 'bundling'/'bundle' generik -> buka seluruh seri TO yang tersedia
+    function isPaketUnlocked(pkg, user) {
+      if (!pkg) return false;
+      if (pkg.free) return true;
+      if (!user) return false;
+
+      const rawList = parsePaketTerbukaArray(user.paket_terbuka);
+      // Jika paket_terbuka kosong ([]), paket WAJIB terkunci (menghormati pencabutan token oleh Admin)
+      if (rawList.length === 0) return false;
+
+      const paidPkgs = store.packages.filter(p => !p.free);
+      const pkgIndexNum = paidPkgs.findIndex(p => p.id === pkg.id) + 1;
+      const pkgSerial = extractPaketSerialNumber(pkg.kode_paket || pkg.kode || pkg.id)
+        || extractPaketSerialNumber(pkg.name || pkg.nama_paket || pkg.judul)
+        || (pkgIndexNum > 0 ? pkgIndexNum : null);
+
+      const pkgKeys = new Set(
+        [pkg.id, pkg.kode_paket, pkg.kode, pkg.name, pkg.nama_paket, pkg.judul, pkg.short]
+          .map(normalizePaketMatchKey)
+          .filter(Boolean)
+      );
+
+      for (const rawItem of rawList) {
+        const key = normalizePaketMatchKey(rawItem);
+        if (!key) continue;
+
+        // 1. Wildcard penuh: ALL, BUNDLING, SEMUA, FULL -> buka seluruh seri paket Try Out
         if (
-          lower === 'all' ||
-          lower === 'semua' ||
-          lower === 'all_to' ||
-          lower === 'bundling' ||
-          lower === 'bundle' ||
-          lower === 'paket bundling' ||
-          lower === 'paket bundle'
+          key === 'all' ||
+          key === 'allto' ||
+          key === 'semua' ||
+          key === 'full' ||
+          key === 'bundling' ||
+          key === 'bundle' ||
+          key === 'paketbundling' ||
+          key === 'paketbundle' ||
+          key.includes('bundling') ||
+          key.includes('full')
         ) {
-          paidAllIds.forEach(id => result.add(id));
-          return;
+          return true;
         }
 
-        // Cocokkan langsung dengan ID paket
-        if (validIds.has(str)) {
-          result.add(str);
-          return;
-        }
-        const byIdCase = store.packages.find(p => p.id.toLowerCase() === lower);
-        if (byIdCase) {
-          result.add(byIdCase.id);
-          return;
-        }
-
-        // Cocokkan dengan nama bundle yang dikonfigurasi Admin
+        // 2. Cocok dengan nama bundle yang dikonfigurasi Admin
         const matchedBundle = (store.settings.bundles || []).find(
-          b => b.name && String(b.name).trim().toLowerCase() === lower
+          b => b.name && normalizePaketMatchKey(b.name) === key
         );
-        if (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0) {
-          matchedBundle.packageIds.forEach(pid => { if (validIds.has(pid)) result.add(pid); });
-          return;
+        if (matchedBundle) {
+          if (Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0) {
+            if (matchedBundle.packageIds.some(bpId => normalizePaketMatchKey(bpId) === normalizePaketMatchKey(pkg.id))) {
+              return true;
+            }
+          } else {
+            return true;
+          }
         }
 
-        // Jika label mengandung kata 'bundling' atau 'bundle' tanpa kecocokan bundle spesifik -> buka seluruh seri TO
-        if (lower.includes('bundling') || lower.includes('bundle')) {
-          paidAllIds.forEach(id => result.add(id));
-          return;
+        // 3. Cocok langsung dengan id, kode_paket/kode, nama_paket/judul/short (abaikan kapital, spasi, strip, garis bawah)
+        if (pkgKeys.has(key)) return true;
+        const itemSerial = extractPaketSerialNumber(rawItem);
+        for (const pk of pkgKeys) {
+          if (pk.length >= 3 && key.length >= 3 && (pk.includes(key) || key.includes(pk))) {
+            if (itemSerial === null || pkgSerial === null || itemSerial === pkgSerial) {
+              return true;
+            }
+          }
         }
 
-        // Cocokkan dengan nama paket (mis. "TO 1", "Try Out SKD 1")
-        const byName = store.packages.find(p =>
-          !p.free && (
-            p.name.toLowerCase() === lower ||
-            lower.includes(p.name.toLowerCase()) ||
-            lower.includes(p.id.toLowerCase())
-          )
-        );
-        if (byName) {
-          result.add(byName.id);
-          return;
+        // 4. Cocok berdasarkan nomor urut paket (mis. 'TO-1', 'TO1', '1' -> seri Try Out ke-1)
+        if (itemSerial !== null && pkgSerial !== null && itemSerial === pkgSerial) {
+          return true;
         }
+      }
 
-        // Pertahankan nilai mentah bila katalog paket belum selesai termuat
-        result.add(str);
-      };
+      return false;
+    }
 
+    function expandPaketTerbukaEntries(...inputs) {
+      const rawEntries = [];
       inputs.forEach(raw => {
         if (!raw) return;
-        parsePaketTerbukaArray(raw).forEach(processEntry);
+        parsePaketTerbukaArray(raw).forEach(x => rawEntries.push(x));
       });
+      if (rawEntries.length === 0) return [];
+      const paidPkgs = store.packages.filter(p => !p.free);
+      if (paidPkgs.length === 0) return Array.from(new Set(rawEntries));
 
-      return Array.from(result);
+      const dummyUser = { paket_terbuka: rawEntries };
+      const matchedIds = paidPkgs.filter(p => isPaketUnlocked(p, dummyUser)).map(p => p.id);
+      return matchedIds.length > 0 ? Array.from(new Set(matchedIds)) : Array.from(new Set(rawEntries));
     }
 
     function syncCurrentUserState() {
       const u = store.users.find(item => item.id === store.currentUserId) || null;
       if (u) {
         // Sumber kebenaran tunggal: gunakan data.paket_terbuka langsung dari database (JANGAN fallback ke cache lama)
-        const fromDb = expandPaketTerbukaEntries(u.paket_terbuka || []);
+        const fromDb = parsePaketTerbukaArray(u.paket_terbuka || []);
         u.paket_terbuka = fromDb;
         saveCachedUserPaketTerbuka(u.id, fromDb);
         appState.currentUser = u;
@@ -3329,7 +3369,11 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       const isComingSoon = Boolean(row.coming_soon) || (store.settings.comingSoonIds || []).includes(idStr);
       return {
         id: idStr,
-        name: row.nama_paket || idStr,
+        kode_paket: row.kode_paket || row.kode || idStr,
+        kode: row.kode || row.kode_paket || idStr,
+        name: row.nama_paket || row.judul || idStr,
+        nama_paket: row.nama_paket || row.judul || idStr,
+        judul: row.judul || row.nama_paket || idStr,
         short: deriveShortLabel(row),
         kategori: row.kategori || (isFree ? 'Diagnostik' : 'SKD Lengkap'),
         totalTarget: total,
@@ -3511,18 +3555,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
     function getUnlockedPackagesForUser(user) {
       if (!user) return [];
-      // Paket gratis (Mini TO) selalu terbuka; paket berbayar HANYA ditentukan oleh `user.paket_terbuka` dari database
-      // (abaikan riwayat_ujian maupun cache lama jika token dicabut / paket_terbuka kosong [])
-      const unlocked = new Set(store.packages.filter(p => p.free).map(p => p.id));
-
-      const dbPaketList = expandPaketTerbukaEntries(user.paket_terbuka || []);
-      dbPaketList.forEach(pid => {
-        if (store.packages.some(p => p.id === pid)) {
-          unlocked.add(pid);
-        }
-      });
-
-      return Array.from(unlocked);
+      // Paket gratis (Mini TO) selalu terbuka; paket berbayar HANYA ditentukan oleh `user.paket_terbuka` via isPaketUnlocked
+      return store.packages
+        .filter(pkg => isPaketUnlocked(pkg, user))
+        .map(pkg => pkg.id);
     }
 
     async function refreshCurrentUserPaketTerbukaFromDb(user) {
@@ -3530,9 +3566,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       try {
         const freshRow = await fetchSinglePesertaProfile(user.email, user.id);
         if (freshRow) {
-          const freshPaket = expandPaketTerbukaEntries(freshRow.paket_terbuka || []);
+          const freshPaket = parsePaketTerbukaArray(freshRow.paket_terbuka || []);
           user.paket_terbuka = freshPaket;
           user.activeToken = freshRow.token_aktif || '-';
+          user.token_aktif = freshRow.token_aktif || '-';
           // Timpa penuh cache localStorage dengan nilai terbaru dari database (termasuk jika [])
           saveCachedUserPaketTerbuka(user.id, freshPaket);
           syncCurrentUserState();
@@ -5399,10 +5436,16 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             const qLabel = qCount > 0 ? `${qCount} / ${pkg.totalTarget} Soal` : `${pkg.totalTarget} Soal`;
             const isCompleted = hasUserCompletedPackage(user.id, pkg.id);
             return `
-              <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-2">
+              <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-emerald-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</div>
-                  <div class="text-[10px] text-slate-500">${qLabel} • ${pkg.durationMin} Menit${isCompleted ? ' • Selesai' : ''}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-0.5 shrink-0">
+                      <i data-lucide="unlock" class="w-2.5 h-2.5"></i>
+                      <span>Aktif / Terbuka</span>
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">${qLabel} • ${pkg.durationMin} Menit${isCompleted ? ' • Selesai' : ''}</div>
                 </div>
                 <button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isCompleted ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">
                   ${isCompleted ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span><i data-lucide="arrow-right" class="w-3 h-3"></i>'}
@@ -5464,26 +5507,27 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             <p class="text-xs text-slate-600 mt-2">Pilih salah satu paket TO satuan yang siap dikerjakan di bawah ini:</p>
             <div class="mt-3 space-y-2 max-h-72 overflow-y-auto pr-1">
               ${paidPkgs.length > 0 ? paidPkgs.map(pkg => {
-                const isPkgOpen = !pkg.comingSoon && unlockedList.includes(pkg.id);
+                const isPkgOpen = !pkg.comingSoon && isPaketUnlocked(pkg, user);
                 const isPkgCompleted = isPkgOpen && hasUserCompletedPackage(user.id, pkg.id);
                 const qTotal = store.questions.filter(q => q.pkgId === pkg.id).length;
                 const qTotalLabel = qTotal > 0 ? `${qTotal} / ${pkg.totalTarget} Soal` : `${pkg.totalTarget} Soal`;
                 const safePkgLabel = escapeHtml(`Paket Satuan: ${pkg.name}`).replace(/'/g, '&#39;');
                 return `
-                  <div class="p-3 rounded-xl bg-white border ${pkg.comingSoon ? 'border-slate-200 opacity-75' : (isPkgOpen ? 'border-[#FECDD3]' : 'border-slate-200')} flex items-center justify-between gap-2">
+                  <div class="p-3 rounded-xl bg-white border ${pkg.comingSoon ? 'border-slate-200 opacity-75' : (isPkgOpen ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200')} flex items-center justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
+                        ${!pkg.comingSoon && !isPkgOpen ? `<i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>` : ''}
                         <span class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</span>
                         ${pkg.comingSoon ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">Coming Soon</span>` : ''}
-                        ${isPkgOpen ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">Aktif</span>` : ''}
+                        ${isPkgOpen ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-0.5 shrink-0"><i data-lucide="unlock" class="w-2.5 h-2.5"></i><span>Aktif / Terbuka</span></span>` : ''}
                       </div>
-                      <div class="text-[10px] text-slate-500">${qTotalLabel} • ${pkg.durationMin} Menit${isPkgCompleted ? ' • Sudah Dikerjakan' : ''}</div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${qTotalLabel} • ${pkg.durationMin} Menit${isPkgCompleted ? ' • Sudah Dikerjakan' : ''}</div>
                     </div>
                     ${pkg.comingSoon
                       ? `<button type="button" disabled class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shrink-0">Coming Soon</button>`
                       : (isPkgOpen
                         ? `<button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isPkgCompleted ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">${isPkgCompleted ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span>'}</button>`
-                        : `<button type="button" onclick="orderTokenViaWa('${safePkgLabel}', ${getEffectiveSatuanPrice()})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white hover:bg-slate-800 shrink-0 transition">Pesan WA</button>`
+                        : `<button type="button" onclick="orderTokenViaWa('${safePkgLabel}', ${getEffectiveSatuanPrice()})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0F172A] text-white hover:bg-slate-800 inline-flex items-center gap-1 shrink-0 transition"><i data-lucide="lock" class="w-3 h-3 text-[#F43F5E]"></i><span>Pesan WA</span></button>`
                       )
                     }
                   </div>
@@ -5507,7 +5551,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           .map(id => store.packages.find(p => p.id === id))
           .filter(Boolean);
         const readyIncluded = includedObjs.filter(p => !p.comingSoon);
-        const allReadyUnlocked = readyIncluded.length > 0 && readyIncluded.every(p => unlockedList.includes(p.id));
+        const allReadyUnlocked = readyIncluded.length > 0 && readyIncluded.every(p => isPaketUnlocked(p, user));
         const allReadyCompleted = allReadyUnlocked && readyIncluded.every(p => hasUserCompletedPackage(user.id, p.id));
         const nextBundleTarget = readyIncluded.find(p => !hasUserCompletedPackage(user.id, p.id)) || readyIncluded[0] || null;
         const safeBundleLabel = escapeHtml(bundle.name || 'Paket Bundling').replace(/'/g, '&#39;');
@@ -5517,7 +5561,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               <div class="flex items-center justify-between gap-2">
                 <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F43F5E] text-white">Paket Bundling</span>
                 ${allReadyUnlocked
-                  ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-white">Semua Paket Aktif</span>`
+                  ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white inline-flex items-center gap-1"><i data-lucide="unlock" class="w-3 h-3"></i><span>Aktif / Terbuka</span></span>`
                   : (hasBDisc ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-white">Hemat ${formatRupiah(bNorm - bDisc)}</span>` : '')
                 }
               </div>
@@ -5531,12 +5575,15 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 <ul class="space-y-1.5">
                   ${includedObjs.length > 0
                     ? includedObjs.map(p => {
-                        const isItemOpen = !p.comingSoon && unlockedList.includes(p.id);
+                        const isItemOpen = !p.comingSoon && isPaketUnlocked(p, user);
                         const isItemDone = isItemOpen && hasUserCompletedPackage(user.id, p.id);
                         return `
-                          <li class="flex items-center justify-between gap-2 ${isItemOpen ? 'p-2 rounded-xl bg-white border border-[#FECDD3]' : ''}">
+                          <li class="flex items-center justify-between gap-2 ${isItemOpen ? 'p-2 rounded-xl bg-white border border-emerald-200' : ''}">
                             <div class="flex items-center gap-1.5 min-w-0">
-                              <i data-lucide="check" class="w-3.5 h-3.5 text-[#F43F5E] shrink-0"></i>
+                              ${isItemOpen
+                                ? '<i data-lucide="unlock" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>'
+                                : '<i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>'
+                              }
                               <span class="truncate ${isItemOpen ? 'font-bold text-[#0F172A]' : ''}">${escapeHtml(p.name)}${p.comingSoon ? ' <em class="text-slate-400">(Coming Soon)</em>' : ''}</span>
                             </div>
                             ${isItemOpen
@@ -5774,6 +5821,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       setButtonLoading(btn, true, 'Mengaktifkan...', false);
 
       try {
+        // Simpan daftar paket terbuka sebelum aktivasi untuk mendeteksi paket yang baru saja dibuka
+        const prevUnlockedIds = new Set(getUnlockedPackagesForUser(user));
+
         // 1. Klaim token aman di sisi server via RPC PostgreSQL (tanpa mengunduh tabel tokens di browser)
         const { data: rpcData, error: rpcErr } = await db.rpc('klaim_token_peserta', {
           p_kode_token: code,
@@ -5789,57 +5839,87 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         );
 
         if (!isRpcOk) {
-          const errMsg = (rpcResult && typeof rpcResult === 'object' && (rpcResult.error || rpcResult.message || rpcResult.pesan))
+          const errMsg = (rpcResult && typeof rpcResult === 'object' && (rpcResult.pesan || rpcResult.error || rpcResult.message))
             || 'Kode token tidak valid atau sudah pernah digunakan.';
           showToast(String(errMsg));
           return;
         }
 
-        // 2. Muat ulang HANYA 1 baris profil peserta yang sedang login (.eq('email', user.email).maybeSingle())
-        const freshRow = await fetchSinglePesertaProfile(user.email, user.id);
-        const updatedUser = freshRow ? mapUserRow(freshRow) : { ...user };
-
-        // 3. Petakan data.paket_terbuka & data.target_paket ('ALL' / 'bundling' -> buka seluruh seri TO tersedia)
-        const expandedFromRpc = expandPaketTerbukaEntries(
-          rpcResult?.paket_terbuka,
-          rpcResult?.target_paket,
-          rpcResult?.package_ids,
-          rpcResult?.package_id,
-          rpcResult?.paket
+        // 2. Langsung perbarui currentUser.paket_terbuka & token_aktif dari hasil RPC agar UI responsif seketika
+        const rpcRawPaket = parsePaketTerbukaArray(
+          (rpcResult && typeof rpcResult === 'object')
+            ? (rpcResult.paket_terbuka || rpcResult.target_paket || rpcResult.package_ids || rpcResult.package_id || rpcResult.paket || [])
+            : []
         );
-        const mergedPaketTerbuka = Array.from(new Set([
-          ...expandPaketTerbukaEntries(updatedUser.paket_terbuka || []),
-          ...expandedFromRpc
-        ]));
+        user.paket_terbuka = Array.from(new Set([...parsePaketTerbukaArray(user.paket_terbuka || []), ...rpcRawPaket]));
+        user.token_aktif = code;
+        user.activeToken = code;
 
+        // 3. Tarik ulang 1 baris data peserta terbaru dari Supabase (.eq('email', currentUser.email).single()) agar 100% sinkron
+        let freshRow = null;
+        try {
+          const { data: singleRow, error: singleErr } = await db
+            .from('peserta')
+            .select('*')
+            .eq('email', user.email)
+            .single();
+          if (!singleErr && singleRow) {
+            freshRow = singleRow;
+          } else {
+            freshRow = await fetchSinglePesertaProfile(user.email, user.id);
+          }
+        } catch (syncErr) {
+          freshRow = await fetchSinglePesertaProfile(user.email, user.id);
+        }
+
+        const updatedUser = freshRow ? mapUserRow(freshRow) : { ...user };
+        const dbPaketArr = parsePaketTerbukaArray(updatedUser.paket_terbuka || []);
+        const finalPaketTerbuka = Array.from(new Set([...dbPaketArr, ...rpcRawPaket]));
+
+        updatedUser.token_aktif = code;
         updatedUser.activeToken = code;
-        updatedUser.paket_terbuka = mergedPaketTerbuka;
+        updatedUser.paket_terbuka = finalPaketTerbuka;
 
-        // 4. Perbarui langsung store, appState.currentUser, dan localStorage tanpa refresh/login ulang
+        // 4. Perbarui langsung store, appState.currentUser, dan localStorage tanpa perlu refresh halaman
         store.users = [updatedUser];
         store.currentUserId = updatedUser.id;
         store.currentUserEmail = updatedUser.email;
         saveSessionState();
-        saveCachedUserPaketTerbuka(updatedUser.id, mergedPaketTerbuka);
+        saveCachedUserPaketTerbuka(updatedUser.id, finalPaketTerbuka);
         syncCurrentUserState();
 
+        // 5. Kosongkan kolom input token, tutup modal jika ada, & langsung render ulang Dashboard + Beli Paket & Token
+        if (codeInput) codeInput.value = '';
         e.target.reset();
+        const parentModal = e.target?.closest?.('.fixed.inset-0');
+        if (parentModal && parentModal.id && !parentModal.classList.contains('hidden')) {
+          closeModal(parentModal.id);
+        }
         renderDashboardPeserta();
 
-        const serverMsg = (rpcResult && typeof rpcResult === 'object' && (rpcResult.message || rpcResult.pesan))
-          ? String(rpcResult.message || rpcResult.pesan)
-          : (typeof rpcResult === 'string' && rpcResult.trim() ? rpcResult.trim() : '');
+        // Hitung nama paket yang baru saja dibuka oleh token ini
+        const allUnlockedNow = store.packages.filter(p => !p.free && !p.comingSoon && isPaketUnlocked(p, updatedUser));
+        const newlyUnlockedPkgs = allUnlockedNow.filter(p => !prevUnlockedIds.has(p.id));
+        const displayUnlockedPkgs = newlyUnlockedPkgs.length > 0 ? newlyUnlockedPkgs : allUnlockedNow;
+        const unlockedNames = displayUnlockedPkgs.map(p => p.name).join(', ');
 
-        if (serverMsg) {
-          showToast(serverMsg);
-        } else {
-          const unlockedNames = mergedPaketTerbuka
-            .map(pid => store.packages.find(p => p.id === pid)?.name || pid)
-            .join(', ');
-          showToast(unlockedNames
-            ? `Token berhasil diaktifkan! Akses terbuka: ${unlockedNames}.`
-            : 'Token berhasil diaktifkan! Paket ujian telah terbuka.'
-          );
+        // 6. Tampilkan banner konfirmasi di atas Daftar Paket Try Out & gulir halus ke bagian Daftar Paket Try Out
+        const bannerEl = document.getElementById('token-redeem-success-banner');
+        const bannerTextEl = document.getElementById('token-redeem-success-text');
+        const confirmMsg = unlockedNames
+          ? `Kode token ${code} aktif. Paket Try Out yang berhasil dibuka: ${unlockedNames}. Anda dapat langsung menekan tombol "Kerjakan Sekarang".`
+          : ((rpcResult && typeof rpcResult === 'object' && (rpcResult.pesan || rpcResult.message)) || `Kode token ${code} berhasil diaktifkan! Paket ujian Anda telah terbuka.`);
+
+        if (bannerEl && bannerTextEl) {
+          bannerTextEl.textContent = confirmMsg;
+          bannerEl.classList.remove('hidden');
+        }
+        showToast(unlockedNames ? `Token aktif! Paket terbuka: ${unlockedNames}.` : confirmMsg);
+
+        if (window.lucide) lucide.createIcons();
+        const pkgSection = document.getElementById('peserta-packages-section');
+        if (pkgSection) {
+          pkgSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       } catch (err) {
         console.error('Redeem token RPC error:', err);

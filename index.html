@@ -1314,13 +1314,20 @@
             <div id="import-quota-summary-box" class="hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
 
             <!-- Daftar Butir Soal Tersimpan pada Paket Aktif -->
-            <div class="pt-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="pt-2 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Daftar Butir Soal Tersimpan</h4>
                 <button id="btn-open-bank-preview" type="button" onclick="openBankPreviewModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] hover:text-[#F43F5E] inline-flex items-center gap-1.5 transition">
                   <i data-lucide="eye" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
                   <span id="btn-open-bank-preview-label">Preview &amp; Kelola Soal (0 Soal)</span>
                 </button>
+              </div>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <select id="adm-bank-pkg-filter" onchange="selectAdminBankPkg(this.value)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#0F172A] bg-white focus:outline-none focus:border-[#0F172A] sm:w-56"></select>
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input id="adm-bank-search" type="text" oninput="debouncedAdminBankSearch()" placeholder="Cari pertanyaan, topik, atau subtes (TWK/TIU/TKP)..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+                </div>
               </div>
               <div id="adm-bank-list"></div>
             </div>
@@ -1356,7 +1363,7 @@
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div class="relative flex-1 max-w-md">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input id="adm-user-search" type="text" oninput="renderAdminUsersTable()" placeholder="Cari nama peserta, email, atau no WhatsApp..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+                <input id="adm-user-search" type="text" oninput="debouncedAdminUserSearch()" placeholder="Cari nama peserta, email, atau no WhatsApp..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <select id="adm-user-filter" onchange="renderAdminUsersTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#0F172A] bg-white focus:outline-none focus:border-[#0F172A]">
@@ -1417,19 +1424,25 @@
                 <label class="block text-xs font-semibold text-[#0F172A] mb-1">Catatan Pembayaran</label>
                 <input id="tok-note" type="text" placeholder="Contoh: Transfer BCA / QRIS Lunas" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
               </div>
-              <button type="submit" class="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
+              <button id="btn-issue-token" type="submit" class="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed">
                 + Terbitkan Kode Token Master
               </button>
             </form>
           </div>
 
           <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <h3 class="text-sm font-extrabold text-[#0F172A]">Daftar Kode Token Terbit</h3>
-              <button type="button" onclick="exportTokensCsv()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1.5 transition">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span>Ekspor CSV</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:w-64">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="adm-token-search" type="text" oninput="debouncedAdminTokenSearch()" placeholder="Cari kode token, nama, WA, paket..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+                </div>
+                <button type="button" onclick="exportTokensCsv()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] inline-flex items-center gap-1.5 transition shrink-0">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Ekspor CSV</span>
+                </button>
+              </div>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse">
@@ -2565,7 +2578,7 @@
       </p>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-delete-user')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600">Batal</button>
-        <button type="button" onclick="confirmDeleteUser()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48]">Ya, Hapus</button>
+        <button id="btn-confirm-delete-user" type="button" onclick="confirmDeleteUser()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed">Ya, Hapus</button>
       </div>
     </div>
   </div>
@@ -2882,9 +2895,36 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       landing: { ...DEFAULT_LANDING_CONFIG },
       bank_soal: [],
       tokens: [],
+      adminSoalLoaded: false,
+      adminSoalCount: 0,
       currentUser: null
     };
     window.appState = appState;
+
+    let activeAdminMenu = 'overview';
+    let adminBankPage = 1;
+    const ADMIN_BANK_PAGE_SIZE = 25;
+
+    function debounce(fn, waitMs = 150) {
+      let timerId = null;
+      return function (...args) {
+        clearTimeout(timerId);
+        timerId = setTimeout(() => fn.apply(this, args), waitMs);
+      };
+    }
+
+    function refreshLucideIn(target) {
+      if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+      const el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (el) {
+        if (!el.querySelector('[data-lucide]')) return;
+        try {
+          window.lucide.createIcons({ root: el });
+          return;
+        } catch (e) {}
+      }
+      window.lucide.createIcons();
+    }
 
     function parsePaketTerbukaArray(raw) {
       let arr = [];
@@ -3675,7 +3715,15 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         appState.tokens = [];
       }
       if (Array.isArray(rawHistory)) store.history = rawHistory.map(mapHistoryRow);
-      if (Array.isArray(rawQuestions)) store.questions = rawQuestions.map(mapQuestionRow);
+      if (rpcData.bank_soal_count !== undefined && rpcData.bank_soal_count !== null && !isNaN(Number(rpcData.bank_soal_count))) {
+        appState.adminSoalCount = Number(rpcData.bank_soal_count);
+      }
+      if (Array.isArray(rawQuestions)) {
+        store.questions = rawQuestions.map(mapQuestionRow);
+        appState.bank_soal = store.questions;
+        appState.adminSoalLoaded = true;
+        appState.adminSoalCount = store.questions.length;
+      }
 
       const sysObj = Array.isArray(rawSys) ? rawSys[0] : rawSys;
       if (sysObj && typeof sysObj === 'object') {
@@ -3726,14 +3774,17 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       syncAppStatePengaturan();
     }
 
-    async function loadAdminAllDataViaRpc(pinOverride = null) {
+    async function loadAdminAllDataViaRpc(pinOverride = null, includeSoal = false) {
       if (!db) throw new Error('Koneksi Supabase belum siap.');
       const adminPin = String(pinOverride || getAdminSessionPin() || '').trim();
       if (!adminPin) {
         return { ok: false, error: 'PIN sesi Admin tidak ditemukan di sessionStorage.' };
       }
 
-      const { data, error } = await db.rpc('admin_get_all_data', { p_pin: adminPin });
+      const { data, error } = await db.rpc('admin_get_all_data', {
+        p_pin: adminPin,
+        p_include_soal: Boolean(includeSoal)
+      });
       if (error) throw error;
 
       const res = Array.isArray(data) ? data[0] : data;
@@ -3871,12 +3922,14 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
 
         if (isAdminMode) {
-          // 2A. PANEL ADMIN: muat seluruh peserta, tokens, riwayat_ujian, & bank_soal melalui RPC server-side `admin_get_all_data`
+          // 2A. PANEL ADMIN: muat peserta, tokens, & riwayat_ujian ringan (p_include_soal: false kecuali sedang di tab Bank Soal)
           const adminPin = getAdminSessionPin();
           if (adminPin) {
-            const rpcAdmin = await loadAdminAllDataViaRpc(adminPin);
+            const shouldLoadSoal = Boolean(appState.adminSoalLoaded && activeAdminMenu === 'bank');
+            const rpcAdmin = await loadAdminAllDataViaRpc(adminPin, shouldLoadSoal);
             if (!rpcAdmin || rpcAdmin.ok !== true) {
               store.isAdmin = false;
+              appState.adminSoalLoaded = false;
               clearAdminSessionPin();
               saveSessionState();
               showToast(rpcAdmin?.error || 'Sesi Admin telah berakhir. Silakan masuk kembali dengan PIN Admin.');
@@ -3886,6 +3939,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           } else {
             // PIN sesi tidak ada di sessionStorage (misal tab baru): minta login admin ulang demi keamanan RLS
             store.isAdmin = false;
+            appState.adminSoalLoaded = false;
             saveSessionState();
           }
         } else {
@@ -4698,7 +4752,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           }
 
           const cleanPin = String(password || '').trim();
-          const adminRes = await loadAdminAllDataViaRpc(cleanPin);
+          // Lazy load bank_soal: saat login admin, muat data ringan tanpa ratusan KB bank_soal terlebih dahulu
+          appState.adminSoalLoaded = false;
+          const adminRes = await loadAdminAllDataViaRpc(cleanPin, false);
 
           if (!adminRes || adminRes.ok !== true) {
             showLoginErrorModal(adminRes?.error || 'PIN / Kata sandi Admin yang Anda masukkan salah. Silakan periksa kembali.');
@@ -4711,27 +4767,27 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           store.isAdmin = true;
           store.currentUserId = null;
           store.currentUserEmail = null;
+          activeAdminMenu = 'overview';
 
-          // Opsional: minta token HMAC Vercel /api/verify-admin untuk fitur AI Generator
-          try {
-            const res = await fetch('/api/verify-admin', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ pin: cleanPin })
-            });
+          // Opsional: minta token HMAC Vercel /api/verify-admin untuk fitur AI Generator (non-blocking)
+          fetch('/api/verify-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: cleanPin })
+          }).then(async (res) => {
             if (res.ok) {
               const tokData = await res.json().catch(() => ({}));
               if (tokData.ok && tokData.adminToken) {
                 store.adminToken = tokData.adminToken;
                 sessionStorage.setItem('adminToken', tokData.adminToken);
                 localStorage.setItem('adminToken', tokData.adminToken);
+                saveSessionState();
               }
             }
-          } catch (apiErr) {}
+          }).catch(() => {});
 
           saveSessionState();
           e.target.reset();
-          await refreshAllFromSupabase(false);
           showToast('Login Admin berhasil.');
           navigateTo('admin');
           return;
@@ -7498,12 +7554,55 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       setBodyScrollLock(open);
     }
 
-    function switchAdminMenu(menu) {
+    let isLoadingAdminSoal = false;
+
+    async function ensureAdminBankSoalLoaded() {
+      if (appState.adminSoalLoaded) return true;
+      if (isLoadingAdminSoal) return false;
+      isLoadingAdminSoal = true;
+
+      const listEl = document.getElementById('adm-bank-list');
+      if (listEl) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center border border-slate-200 rounded-xl bg-[#F8FAFC] flex flex-col items-center gap-2.5">
+            <span class="btn-spinner-dark"></span>
+            <div class="text-xs font-bold text-[#0F172A]">Memuat data Bank Soal dari Supabase...</div>
+            <p class="text-[11px] text-slate-500">Hanya dimuat sekali saat tab Bank Soal pertama kali dibuka.</p>
+          </div>
+        `;
+      }
+
+      try {
+        const res = await loadAdminAllDataViaRpc(null, true);
+        if (!res || res.ok !== true) {
+          throw new Error(res?.error || 'Gagal memuat Bank Soal.');
+        }
+        appState.adminSoalLoaded = true;
+        return true;
+      } catch (err) {
+        console.error('Lazy load bank_soal error:', err);
+        if (listEl) {
+          listEl.innerHTML = `
+            <div class="p-6 text-center border border-[#FECDD3] bg-[#FFF1F2] rounded-xl text-xs font-semibold text-[#F43F5E]">
+              Gagal memuat Bank Soal: ${escapeHtml(err?.message || String(err))}
+            </div>
+          `;
+        }
+        showToast('Gagal memuat Bank Soal: ' + (err?.message || String(err)));
+        return false;
+      } finally {
+        isLoadingAdminSoal = false;
+      }
+    }
+
+    async function switchAdminMenu(menu) {
+      activeAdminMenu = menu || 'overview';
       document.querySelectorAll('.admin-subsec').forEach(el => el.classList.add('hidden'));
-      document.getElementById('asec-' + menu)?.classList.remove('hidden');
+      const activeSecEl = document.getElementById('asec-' + activeAdminMenu);
+      activeSecEl?.classList.remove('hidden');
 
       document.querySelectorAll('.anav-btn').forEach(btn => {
-        const active = btn.dataset.anav === menu;
+        const active = btn.dataset.anav === activeAdminMenu;
         btn.className = active
           ? 'anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#0F172A] text-white transition'
           : 'anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition';
@@ -7517,11 +7616,16 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         settings: 'Pengaturan Sistem',
         landing: 'Pengaturan Landing Page'
       };
-      document.getElementById('admin-header-title').textContent = titles[menu];
-      document.getElementById('admin-breadcrumb-sub').textContent = titles[menu];
+      document.getElementById('admin-header-title').textContent = titles[activeAdminMenu] || 'Dashboard Utama';
+      document.getElementById('admin-breadcrumb-sub').textContent = titles[activeAdminMenu] || 'Dashboard Utama';
       toggleAdminSidebar(false);
-      renderAdminWorkspace();
-      if (window.lucide) lucide.createIcons();
+
+      // Lazy load bank_soal HANYA saat admin klik tab Bank Soal pertama kali
+      if (activeAdminMenu === 'bank' && !appState.adminSoalLoaded) {
+        await ensureAdminBankSoalLoaded();
+      }
+
+      renderAdminWorkspace(activeAdminMenu);
     }
 
     function logoutAdmin() {
@@ -7532,6 +7636,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       store.questions = [];
       store.history = [];
       appState.tokens = [];
+      appState.bank_soal = [];
+      appState.adminSoalLoaded = false;
+      appState.adminSoalCount = 0;
+      activeAdminMenu = 'overview';
+      adminBankPage = 1;
       store.settings.adminPassword = '';
       store.settings.geminiApiKey = '';
       clearAdminSessionPin();
@@ -7541,9 +7650,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       navigateTo('landing');
     }
 
-    function renderAdminWorkspace() {
-      document.getElementById('admin-nav-pkg-badge').textContent = `${store.packages.length} TO`;
-      document.getElementById('admin-nav-user-badge').textContent = store.users.length;
+    function renderAdminOverviewSection() {
+      const totalSoalCount = appState.adminSoalLoaded
+        ? store.questions.length
+        : Math.max(Number(appState.adminSoalCount || 0), store.questions.length);
+
       document.getElementById('adm-stat-users').textContent = store.users.length;
       document.getElementById('adm-stat-users-sub').textContent = store.users.length;
       document.getElementById('adm-stat-tokens').textContent = store.tokens.length;
@@ -7553,8 +7664,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       document.getElementById('adm-stat-token-breakdown').textContent = `${bundleCount} Bundle | ${satuanCount} Satuan`;
 
       const totalTargetAll = store.packages.reduce((acc, p) => acc + p.totalTarget, 0) || 350;
-      document.getElementById('adm-stat-soal').textContent = store.questions.length;
-      const pctTarget = Math.min(100, Math.round((store.questions.length / totalTargetAll) * 100));
+      document.getElementById('adm-stat-soal').textContent = totalSoalCount;
+      const pctTarget = Math.min(100, Math.round((totalSoalCount / totalTargetAll) * 100));
       document.getElementById('adm-stat-soal-target').textContent = `Target ${totalTargetAll} butir terpenuhi ${pctTarget}%`;
 
       const totalRev = store.tokens.reduce((acc, t) => acc + Number(t.nominal || 0), 0);
@@ -7569,7 +7680,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           const cTwk = capQ.TWK.used;
           const cTiu = capQ.TIU.used;
           const cTkp = capQ.TKP.used;
-          const pct = Math.min(100, Math.round((capQ.totalUsed / Math.max(1, capQ.totalLimit)) * 100));
+          const pct = appState.adminSoalLoaded
+            ? Math.min(100, Math.round((capQ.totalUsed / Math.max(1, capQ.totalLimit)) * 100))
+            : 0;
 
           return `
             <div class="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4">
@@ -7581,19 +7694,22 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${pkg.comingSoon ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">Coming Soon</span>` : ''}
                   <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200 text-slate-500">
-                    ${pct}% Terisi
+                    ${appState.adminSoalLoaded ? `${pct}% Terisi` : `Kuota ${capQ.totalLimit} Soal`}
                   </span>
                 </div>
               </div>
               <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl font-extrabold text-[#0F172A]">${capQ.totalUsed} / ${capQ.totalLimit}</span>
-                <span class="text-xs text-slate-500">Butir Soal CAT</span>
+                <span class="text-2xl font-extrabold text-[#0F172A]">${appState.adminSoalLoaded ? `${capQ.totalUsed} / ${capQ.totalLimit}` : `${capQ.totalLimit}`}</span>
+                <span class="text-xs text-slate-500">${appState.adminSoalLoaded ? 'Butir Soal CAT' : 'Target Butir CAT'}</span>
               </div>
               <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden my-3">
                 <div class="h-full bg-[#0F172A] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
               </div>
               <div class="inline-block px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-                TWK: ${cTwk}/${capQ.TWK.limit} Soal | TIU: ${cTiu}/${capQ.TIU.limit} Soal | TKP: ${cTkp}/${capQ.TKP.limit} Soal
+                ${appState.adminSoalLoaded
+                  ? `TWK: ${cTwk}/${capQ.TWK.limit} Soal | TIU: ${cTiu}/${capQ.TIU.limit} Soal | TKP: ${cTkp}/${capQ.TKP.limit} Soal`
+                  : `Target TWK: ${capQ.TWK.limit} | TIU: ${capQ.TIU.limit} | TKP: ${capQ.TKP.limit}`
+                }
               </div>
               <button type="button" onclick="openBankForPackage('${escapeHtml(pkg.id)}')" class="mt-3 pt-3 border-t border-slate-200 w-full flex items-center justify-between text-xs font-bold text-[#0F172A] hover:text-[#F43F5E] transition">
                 <span>Kelola &amp; Edit Soal ${escapeHtml(pkg.short)}</span>
@@ -7603,17 +7719,33 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           `;
         }).join('');
       }
+      refreshLucideIn('asec-overview');
+    }
 
-      renderAdminBankSection();
-      renderAdminUsersTable();
-      renderAdminTokensSection();
-      renderAdminSettingsForm();
-      renderAdminLandingForm();
-      if (window.lucide) lucide.createIcons();
+    function renderAdminWorkspace(targetMenu = null) {
+      document.getElementById('admin-nav-pkg-badge').textContent = `${store.packages.length} TO`;
+      document.getElementById('admin-nav-user-badge').textContent = store.users.length;
+
+      // Render HANYA isi tab Panel Admin yang sedang aktif agar DOM ringan & responsif
+      const activeTab = targetMenu || activeAdminMenu || 'overview';
+      if (activeTab === 'overview') {
+        renderAdminOverviewSection();
+      } else if (activeTab === 'bank') {
+        renderAdminBankSection();
+      } else if (activeTab === 'users') {
+        renderAdminUsersTable();
+      } else if (activeTab === 'tokens') {
+        renderAdminTokensSection();
+      } else if (activeTab === 'settings') {
+        renderAdminSettingsForm();
+      } else if (activeTab === 'landing') {
+        renderAdminLandingForm();
+      }
     }
 
     function openBankForPackage(pkgId) {
       activeAdminBankPkg = pkgId;
+      adminBankPage = 1;
       switchAdminMenu('bank');
     }
 
@@ -8043,23 +8175,96 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         ` : ''}
       `;
 
+      const pkgFilterSel = document.getElementById('adm-bank-pkg-filter');
+      if (pkgFilterSel) {
+        pkgFilterSel.innerHTML = store.packages.map(pkg =>
+          `<option value="${escapeHtml(pkg.id)}" ${pkg.id === activeAdminBankPkg ? 'selected' : ''}>${escapeHtml(pkg.name)}</option>`
+        ).join('');
+      }
+
       const previewLabelEl = document.getElementById('btn-open-bank-preview-label');
       if (previewLabelEl) {
         previewLabelEl.textContent = `Preview & Kelola Soal (${qs.length} Soal)`;
       }
 
-      if (qs.length === 0) {
+      renderAdminBankListOnly(pkg, qs);
+      updateBankFullLockoutUi();
+      refreshLucideIn('asec-bank');
+    }
+
+    function renderAdminBankListOnly(pkgOverride = null, pkgQuestionsOverride = null) {
+      const pkg = pkgOverride || store.packages.find(p => p.id === activeAdminBankPkg);
+      const listEl = document.getElementById('adm-bank-list');
+      if (!listEl) return;
+      if (!pkg) {
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const baseQs = Array.isArray(pkgQuestionsOverride)
+        ? pkgQuestionsOverride
+        : store.questions.filter(q => q.pkgId === activeAdminBankPkg);
+
+      const searchVal = (document.getElementById('adm-bank-search')?.value || '').trim().toLowerCase();
+      const filteredQs = searchVal
+        ? baseQs.filter(q =>
+            String(q.prompt || '').toLowerCase().includes(searchVal) ||
+            String(q.topik || '').toLowerCase().includes(searchVal) ||
+            String(q.subtes || '').toLowerCase().includes(searchVal) ||
+            String(q.correct || '').toLowerCase().includes(searchVal)
+          )
+        : baseQs;
+
+      if (filteredQs.length === 0) {
         listEl.innerHTML = `
           <div class="p-8 text-center border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
-            Belum ada butir soal pada paket <strong>${escapeHtml(pkg.name)}</strong>. Gunakan <strong>AI Question Generator</strong>, <strong>Import Word/Excel</strong>, atau <strong>Input Manual</strong> di atas.
+            ${searchVal
+              ? `Tidak ditemukan butir soal yang cocok dengan pencarian "<strong>${escapeHtml(searchVal)}</strong>" pada paket <strong>${escapeHtml(pkg.name)}</strong>.`
+              : `Belum ada butir soal pada paket <strong>${escapeHtml(pkg.name)}</strong>. Gunakan <strong>AI Question Generator</strong>, <strong>Import Word/Excel</strong>, atau <strong>Input Manual</strong> di atas.`
+            }
           </div>
         `;
-      } else {
-        listEl.innerHTML = `<div class="space-y-3">` + qs.map((q, idx) => `
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filteredQs.length / ADMIN_BANK_PAGE_SIZE));
+      if (adminBankPage > totalPages) adminBankPage = totalPages;
+      if (adminBankPage < 1) adminBankPage = 1;
+
+      const startIdx = (adminBankPage - 1) * ADMIN_BANK_PAGE_SIZE;
+      const endIdx = Math.min(filteredQs.length, startIdx + ADMIN_BANK_PAGE_SIZE);
+      const pageItems = filteredQs.slice(startIdx, endIdx);
+
+      const paginationHtml = totalPages > 1 ? `
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-200 text-xs">
+          <div class="text-slate-500 font-medium">
+            Menampilkan <strong class="text-[#0F172A]">${startIdx + 1}–${endIdx}</strong> dari <strong class="text-[#0F172A]">${filteredQs.length}</strong> soal
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="changeAdminBankPage(-1)" ${adminBankPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-[#0F172A] hover:border-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed transition">
+              ← Sebelumnya
+            </button>
+            <span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#0F172A] text-white">
+              Hal. ${adminBankPage} / ${totalPages}
+            </span>
+            <button type="button" onclick="changeAdminBankPage(1)" ${adminBankPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-[#0F172A] hover:border-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed transition">
+              Berikutnya →
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="pt-2 text-[11px] text-slate-400 font-medium">
+          Menampilkan ${filteredQs.length} soal (maks. ${ADMIN_BANK_PAGE_SIZE} soal per halaman)
+        </div>
+      `;
+
+      listEl.innerHTML = `<div class="space-y-3">` + pageItems.map((q, localIdx) => {
+        const displayNo = startIdx + localIdx + 1;
+        return `
           <div class="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-start justify-between gap-3">
             <div class="space-y-1.5 min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-[#0F172A] text-white text-[10px] font-bold">#${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded bg-[#0F172A] text-white text-[10px] font-bold">#${displayNo}</span>
                 <span class="px-2 py-0.5 rounded bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] text-[10px] font-bold">${escapeHtml(q.subtes)}</span>
                 ${q.isFullImage ? `<span class="px-2 py-0.5 rounded bg-white text-[#0F172A] border border-slate-200 text-[10px] font-bold">Gambar Utuh</span>` : (q.gambarSoal ? `<span class="px-2 py-0.5 rounded bg-white text-[#0F172A] border border-slate-200 text-[10px] font-bold">Bergambar</span>` : '')}
                 <span class="text-[11px] font-medium text-slate-500">${escapeHtml(q.topik)}</span>
@@ -8068,7 +8273,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               ${q.prompt ? `<p class="text-xs font-semibold text-[#0F172A] leading-relaxed">${escapeHtml(q.prompt)}</p>` : ''}
               ${q.gambarSoal ? `
                 <div class="pt-1">
-                  <img src="${q.gambarSoal}" alt="Gambar Soal #${idx + 1}" onclick="openImageLightbox(this.src, 'Soal #${idx + 1} • ${escapeHtml(q.subtes)}')" class="max-h-36 w-auto rounded-lg border border-slate-200 bg-white object-contain cursor-zoom-in" />
+                  <img src="${q.gambarSoal}" loading="lazy" alt="Gambar Soal #${displayNo}" onclick="openImageLightbox(this.src, 'Soal #${displayNo} • ${escapeHtml(q.subtes)}')" class="max-h-36 w-auto rounded-lg border border-slate-200 bg-white object-contain cursor-zoom-in" />
                 </div>
               ` : ''}
             </div>
@@ -8082,18 +8287,29 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               </button>
             </div>
           </div>
-        `).join('') + `</div>`;
-      }
+        `;
+      }).join('') + `</div>` + paginationHtml;
 
-      updateBankFullLockoutUi();
+      refreshLucideIn('adm-bank-list');
     }
+
+    function changeAdminBankPage(delta) {
+      adminBankPage = Math.max(1, adminBankPage + Number(delta || 0));
+      renderAdminBankListOnly();
+      document.getElementById('adm-bank-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    const debouncedAdminBankSearch = debounce(() => {
+      adminBankPage = 1;
+      renderAdminBankListOnly();
+    }, 150);
 
     function selectAdminBankPkg(pkgId) {
       activeAdminBankPkg = pkgId;
+      adminBankPage = 1;
       document.getElementById('ai-preview-box').classList.add('hidden');
       document.getElementById('import-quota-summary-box')?.classList.add('hidden');
       renderAdminBankSection();
-      if (window.lucide) lucide.createIcons();
     }
 
     // + Tambah Paket TO Baru -> INSERT ke Supabase `paket_to`
@@ -9412,6 +9628,7 @@ Keluarkan HANYA JSON valid dengan format persis:
           </tr>
         `;
       }).join('');
+      refreshLucideIn('adm-users-tbody');
     }
 
     let adminResetState = {
@@ -9671,7 +9888,6 @@ Keluarkan HANYA JSON valid dengan format persis:
     function toggleAdminUserPass(userId) {
       revealedPasswords[userId] = !revealedPasswords[userId];
       renderAdminUsersTable();
-      if (window.lucide) lucide.createIcons();
     }
 
     function quickGrantTokenToUser(userId) {
@@ -9689,12 +9905,43 @@ Keluarkan HANYA JSON valid dengan format persis:
       openModal('modal-delete-user');
     }
 
+    const debouncedAdminUserSearch = debounce(() => {
+      renderAdminUsersTable();
+    }, 150);
+
+    const debouncedAdminTokenSearch = debounce(() => {
+      renderAdminTokensSection();
+    }, 150);
+
+    function applyAdminMutationStateResponse(res) {
+      let updatedFromResponse = false;
+      if (res && typeof res === 'object') {
+        if (Array.isArray(res.tokens)) {
+          store.tokens = res.tokens.map(mapTokenRow);
+          appState.tokens = store.tokens;
+          updatedFromResponse = true;
+        }
+        if (Array.isArray(res.peserta)) {
+          store.users = res.peserta.map(mapUserRow);
+          updatedFromResponse = true;
+        }
+        if (Array.isArray(res.riwayat_ujian)) {
+          store.history = res.riwayat_ujian.map(mapHistoryRow);
+        }
+      }
+      document.getElementById('admin-nav-user-badge').textContent = store.users.length;
+      return updatedFromResponse;
+    }
+
     async function confirmDeleteUser() {
       if (!pendingDeleteUserId || !db) return;
       const targetId = pendingDeleteUserId;
       const targetUser = store.users.find(u => u.id === targetId);
+      const btn = document.getElementById('btn-confirm-delete-user');
+      setButtonLoading(btn, true, 'Memproses...', false);
+
       try {
-        await callAdminKelolaData(
+        const res = await callAdminKelolaData(
           ['hapus_peserta', 'delete_peserta'],
           {
             id: targetId,
@@ -9710,12 +9957,22 @@ Keluarkan HANYA JSON valid dengan format persis:
         }
         pendingDeleteUserId = null;
         closeModal('modal-delete-user');
-        await loadAdminAllDataViaRpc();
+
+        // Pembaruan instan 1 kali jalan dari respons RPC (tanpa memanggil ulang admin_get_all_data bila res.peserta/res.tokens tersedia)
+        const applied = applyAdminMutationStateResponse(res);
+        if (!applied) {
+          store.users = store.users.filter(u => u.id !== targetId);
+          store.history = store.history.filter(h => h.userId !== targetId);
+          document.getElementById('admin-nav-user-badge').textContent = store.users.length;
+        }
+
         renderAdminWorkspace();
-        showToast('Pengguna & riwayat ujian berhasil dihapus melalui RPC Admin.');
+        showToast(res?.pesan || 'Pengguna & riwayat ujian berhasil dihapus.');
       } catch (err) {
         console.error('Delete user RPC error:', err);
         showToast('Gagal menghapus pengguna: ' + (err.message || err));
+      } finally {
+        setButtonLoading(btn, false);
       }
     }
 
@@ -9724,13 +9981,16 @@ Keluarkan HANYA JSON valid dengan format persis:
     // =========================================================================
     function renderAdminTokensSection() {
       const selUser = document.getElementById('tok-select-user');
+      const prevUserVal = selUser ? selUser.value : '';
       if (store.users.length === 0) {
         selUser.innerHTML = `<option value="">-- Belum ada peserta terdaftar --</option>`;
       } else {
         selUser.innerHTML = store.users.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nama)} (${escapeHtml(u.wa)})</option>`).join('');
+        if (prevUserVal && store.users.some(u => u.id === prevUserVal)) selUser.value = prevUserVal;
       }
 
       const selPkg = document.getElementById('tok-select-pkg');
+      const prevPkgVal = selPkg ? selPkg.value : '';
       const paidPkgs = store.packages.filter(p => !p.free);
       const activeBundles = getActiveBundles();
       selPkg.innerHTML = `
@@ -9738,14 +9998,27 @@ Keluarkan HANYA JSON valid dengan format persis:
         ${activeBundles.map(b => `<option value="BUNDLE:${escapeHtml(b.id)}">Bundle: ${escapeHtml(b.name)} — ${formatRupiah(getEffectivePriceForBundle(b))}</option>`).join('')}
         ${paidPkgs.map(p => `<option value="PKG:${escapeHtml(p.id)}">Satuan: ${escapeHtml(p.name)}${p.comingSoon ? ' [Coming Soon]' : ''} — ${formatRupiah(getEffectiveSatuanPrice())}</option>`).join('')}
       `;
+      if (prevPkgVal) selPkg.value = prevPkgVal;
 
       const tbody = document.getElementById('adm-tokens-tbody');
-      const tokenList = Array.isArray(appState.tokens) ? appState.tokens : (store.tokens || []);
+      const allTokens = Array.isArray(appState.tokens) ? appState.tokens : (store.tokens || []);
+      const q = (document.getElementById('adm-token-search')?.value || '').trim().toLowerCase();
+      const tokenList = q
+        ? allTokens.filter(t => {
+            const hay = [
+              t.kode_token, t.code, t.token_code,
+              t.pemilik_nama, t.pemilik_wa, t.pemilik_email, t.user_email,
+              t.target_paket, t.package_id, t.jenis_paket, t.note, t.status_token, t.status
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+          })
+        : allTokens;
+
       if (tokenList.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="py-8 px-4 text-center text-slate-500">
-              Belum ada kode token aktif yang terdaftar di Supabase.
+              ${q ? `Tidak ditemukan kode token yang cocok dengan "${escapeHtml(q)}".` : 'Belum ada kode token aktif yang terdaftar di Supabase.'}
             </td>
           </tr>
         `;
@@ -9786,7 +10059,7 @@ Keluarkan HANYA JSON valid dengan format persis:
                   <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
                   <span>Kirim WA</span>
                 </button>
-                <button type="button" onclick="deleteAdminToken('${safeCode}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition" title="Hapus token">
+                <button type="button" onclick="deleteAdminToken('${safeCode}', this)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition disabled:opacity-60 disabled:cursor-not-allowed" title="Hapus token">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                   <span>Hapus</span>
                 </button>
@@ -9795,9 +10068,10 @@ Keluarkan HANYA JSON valid dengan format persis:
           </tr>
         `;
       }).join('');
+      refreshLucideIn('adm-tokens-tbody');
     }
 
-    async function deleteAdminToken(code) {
+    async function deleteAdminToken(code, btnEl = null) {
       if (!db || !code) return;
       if (!window.confirm(`Hapus token ${code} secara permanen dari Supabase?`)) return;
 
@@ -9806,6 +10080,8 @@ Keluarkan HANYA JSON valid dengan format persis:
         showToast('Sesi PIN Admin tidak ditemukan. Silakan keluar dan login ulang sebagai Admin.');
         return;
       }
+
+      setButtonLoading(btnEl, true, 'Memproses...', true);
 
       try {
         const { data, error } = await db.rpc('admin_kelola_data', {
@@ -9817,15 +10093,22 @@ Keluarkan HANYA JSON valid dengan format persis:
 
         const res = Array.isArray(data) ? data[0] : data;
         if (!res || (res.ok !== true && res.success !== true)) {
-          throw new Error((res && (res.error || res.message || res.pesan)) || 'Gagal menghapus token melalui RPC Admin.');
+          throw new Error((res && (res.pesan || res.error || res.message)) || 'Gagal menghapus token melalui RPC Admin.');
         }
 
-        await loadAdminAllDataViaRpc();
-        renderAdminWorkspace();
-        showToast(`Token ${code} berhasil dihapus dan akses peserta diperbarui.`);
+        // Pembaruan instan 1 kali jalan langsung dari data.tokens & data.peserta hasil RPC
+        const applied = applyAdminMutationStateResponse(res);
+        if (!applied) {
+          await loadAdminAllDataViaRpc(adminPin, false);
+        }
+
+        renderAdminTokensSection();
+        if (activeAdminMenu === 'users') renderAdminUsersTable();
+        showToast(res.pesan || `Token ${code} berhasil dihapus dan akses peserta diperbarui.`);
       } catch (err) {
         console.error('Delete token RPC error:', err);
         showToast('Gagal menghapus token: ' + (err?.message || String(err)));
+        setButtonLoading(btnEl, false);
       }
     }
 
@@ -9870,6 +10153,9 @@ Keluarkan HANYA JSON valid dengan format persis:
         return;
       }
 
+      const btn = document.getElementById('btn-issue-token') || e.target.querySelector('button[type="submit"]');
+      setButtonLoading(btn, true, 'Memproses...', false);
+
       const note = document.getElementById('tok-note').value.trim() || 'Lunas';
       const code = generateTokenCode();
       const jenisPaketStr = `${isBundle ? 'BUNDLE' : 'SATUAN'} | ${nominal} | ${note}`;
@@ -9906,28 +10192,20 @@ Keluarkan HANYA JSON valid dengan format persis:
 
         document.getElementById('tok-note').value = '';
 
-        // 2. Muat ulang seluruh data admin & daftar token terbit via RPC `admin_get_all_data`
-        const { data: allData, error: allErr } = await db.rpc('admin_get_all_data', {
-          p_pin: adminPin
-        });
-        if (allErr) throw allErr;
-
-        const allRes = Array.isArray(allData) ? allData[0] : allData;
-        if (allRes && allRes.ok === true) {
-          applyAdminRpcPayload(allRes);
-          if (Array.isArray(allRes.tokens)) {
-            store.tokens = allRes.tokens.map(mapTokenRow);
-            appState.tokens = store.tokens;
-          }
+        // 2. Pembaruan instan 1 kali jalan langsung dari data.tokens & data.peserta hasil RPC (tanpa RPC kedua!)
+        const applied = applyAdminMutationStateResponse(rpcRes);
+        if (!applied) {
+          await loadAdminAllDataViaRpc(adminPin, false);
         }
 
-        renderAdminWorkspace();
         renderAdminTokensSection();
-        if (window.lucide) lucide.createIcons();
+        if (activeAdminMenu === 'users') renderAdminUsersTable();
         showToast(rpcRes.pesan || `Token ${code} berhasil diterbitkan untuk ${user.nama}.`);
       } catch (err) {
         console.error('Issue token RPC error:', err);
         showToast('Gagal menerbitkan token: ' + (err?.message || String(err)));
+      } finally {
+        setButtonLoading(btn, false);
       }
     }
 

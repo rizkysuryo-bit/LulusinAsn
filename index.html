@@ -2905,7 +2905,12 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       if (!userId) return;
       try {
         const all = JSON.parse(localStorage.getItem(USER_UNLOCKED_CACHE_KEY) || '{}');
-        all[String(userId)] = parsePaketTerbukaArray(paketList);
+        const cleaned = parsePaketTerbukaArray(paketList);
+        if (cleaned.length === 0) {
+          all[String(userId)] = [];
+        } else {
+          all[String(userId)] = cleaned;
+        }
         localStorage.setItem(USER_UNLOCKED_CACHE_KEY, JSON.stringify(all));
       } catch (e) {}
     }
@@ -3010,15 +3015,10 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     function syncCurrentUserState() {
       const u = store.users.find(item => item.id === store.currentUserId) || null;
       if (u) {
-        const cached = loadCachedUserPaketTerbuka(u.id);
-        const expanded = expandPaketTerbukaEntries(u.paket_terbuka, cached);
-        const unlockedAll = getUnlockedPackagesForUser(u).filter(pid => {
-          const pkg = store.packages.find(p => p.id === pid);
-          return pkg && !pkg.free;
-        });
-        const merged = Array.from(new Set([...expanded, ...unlockedAll]));
-        u.paket_terbuka = merged;
-        saveCachedUserPaketTerbuka(u.id, merged);
+        // Sumber kebenaran tunggal: gunakan data.paket_terbuka langsung dari database (JANGAN fallback ke cache lama)
+        const fromDb = expandPaketTerbukaEntries(u.paket_terbuka || []);
+        u.paket_terbuka = fromDb;
+        saveCachedUserPaketTerbuka(u.id, fromDb);
         appState.currentUser = u;
       } else {
         appState.currentUser = null;
@@ -3461,45 +3461,36 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
     function getUnlockedPackagesForUser(user) {
       if (!user) return [];
+      // Paket gratis (Mini TO) selalu terbuka; paket berbayar HANYA ditentukan oleh `user.paket_terbuka` dari database
+      // (abaikan riwayat_ujian maupun cache lama jika token dicabut / paket_terbuka kosong [])
       const unlocked = new Set(store.packages.filter(p => p.free).map(p => p.id));
-      const userWaNorm = normalizeWa(user.wa);
 
-      // 1. Sumber permanen utama: kolom `paket_terbuka` milik peserta + cache localStorage (mendukung 'ALL' & 'bundling')
-      expandPaketTerbukaEntries(user.paket_terbuka, loadCachedUserPaketTerbuka(user.id)).forEach(pid => {
-        if (store.packages.some(p => p.id === pid)) unlocked.add(pid);
-      });
-
-      // 2. Kompatibilitas mundur: token yang sudah terpakai milik peserta di tabel `tokens`
-      store.tokens.forEach(t => {
-        if (!t.isUsed && t.status !== 'Terpakai') return;
-        const matchUser =
-          (t.userEmail && user.email && t.userEmail === user.email) ||
-          (t.userWa && userWaNorm && normalizeWa(t.userWa) === userWaNorm) ||
-          (user.activeToken && user.activeToken !== '-' && t.code === user.activeToken);
-
-        if (!matchUser) return;
-
-        if (t.packageIds && t.packageIds.length > 0) {
-          t.packageIds.forEach(pid => {
-            const up = String(pid).toUpperCase();
-            if (up === 'ALL' || up === 'SEMUA') {
-              store.packages.filter(p => !p.free).forEach(p => unlocked.add(p.id));
-            } else if (up === 'BUNDLE') {
-              (store.settings.bundlePackages || []).forEach(bp => unlocked.add(bp));
-            } else if (store.packages.some(p => p.id === pid)) {
-              unlocked.add(pid);
-            }
-          });
-        } else if (t.isBundle) {
-          const matchedBundle = (store.settings.bundles || []).find(b => b.name && b.name === t.pkg);
-          const list = (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0)
-            ? matchedBundle.packageIds
-            : (store.settings.bundlePackages || []);
-          list.forEach(bp => unlocked.add(bp));
+      const dbPaketList = expandPaketTerbukaEntries(user.paket_terbuka || []);
+      dbPaketList.forEach(pid => {
+        if (store.packages.some(p => p.id === pid)) {
+          unlocked.add(pid);
         }
       });
 
       return Array.from(unlocked);
+    }
+
+    async function refreshCurrentUserPaketTerbukaFromDb(user) {
+      if (!user || !db) return user;
+      try {
+        const freshRow = await fetchSinglePesertaProfile(user.email, user.id);
+        if (freshRow) {
+          const freshPaket = expandPaketTerbukaEntries(freshRow.paket_terbuka || []);
+          user.paket_terbuka = freshPaket;
+          user.activeToken = freshRow.token_aktif || '-';
+          // Timpa penuh cache localStorage dengan nilai terbaru dari database (termasuk jika [])
+          saveCachedUserPaketTerbuka(user.id, freshPaket);
+          syncCurrentUserState();
+        }
+      } catch (err) {
+        console.warn('Refresh paket_terbuka warning:', err);
+      }
+      return user;
     }
 
     function hasUserCompletedPackage(userId, pkgId) {
@@ -5760,7 +5751,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           rpcResult?.paket
         );
         const mergedPaketTerbuka = Array.from(new Set([
-          ...expandPaketTerbukaEntries(updatedUser.paket_terbuka, user.paket_terbuka),
+          ...expandPaketTerbukaEntries(updatedUser.paket_terbuka || []),
           ...expandedFromRpc
         ]));
 
@@ -6020,10 +6011,16 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return;
       }
 
-      // Pastikan paket gratis atau sudah terbuka di paket_terbuka peserta
+      // Validasi langsung ke Supabase untuk memastikan paket_terbuka terbaru belum dicabut oleh Admin
+      if (!pkg.free) {
+        await refreshCurrentUserPaketTerbukaFromDb(user);
+      }
+
+      // Pastikan paket gratis atau masih aktif di paket_terbuka peserta (abaikan riwayat nilai jika token dicabut)
       const unlockedList = getUnlockedPackagesForUser(user);
       if (!pkg.free && !unlockedList.includes(pkg.id)) {
-        showToast(`Paket "${pkg.name}" masih terkunci. Silakan aktifkan token atau pesan paket terlebih dahulu.`);
+        renderDashboardPeserta();
+        showToast(`Paket "${pkg.name}" berstatus terkunci atau token telah dicabut. Silakan aktifkan token terlebih dahulu.`);
         switchPesertaSection('beli');
         return;
       }
@@ -6288,6 +6285,18 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return false;
       }
 
+      // Validasi ulang paket_terbuka terbaru dari Supabase agar paket yang tokennya dicabut tidak bisa dilanjutkan
+      if (!pkg.free) {
+        await refreshCurrentUserPaketTerbukaFromDb(user);
+        const latestUnlocked = getUnlockedPackagesForUser(user);
+        if (!latestUnlocked.includes(pkg.id)) {
+          clearActiveExamSession(user.id);
+          renderDashboardPeserta();
+          showToast(`Akses paket "${pkg.name}" telah dicabut. Silakan aktifkan token baru untuk mengerjakan paket ini.`);
+          return false;
+        }
+      }
+
       // Muat butir soal HANYA untuk paket yang sedang dilanjutkan (on-demand)
       let pkgQuestions = [];
       try {
@@ -6343,6 +6352,18 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (!user || !pkg) {
         closeModal('modal-tatatertib');
         return;
+      }
+
+      // Validasi terakhir paket_terbuka langsung dari Supabase tepat sebelum memulai ujian berbayar
+      if (!pkg.free) {
+        await refreshCurrentUserPaketTerbukaFromDb(user);
+        if (!getUnlockedPackagesForUser(user).includes(pkg.id)) {
+          closeModal('modal-tatatertib');
+          renderDashboardPeserta();
+          showToast(`Akses paket "${pkg.name}" terkunci atau token telah dicabut oleh Admin.`);
+          switchPesertaSection('beli');
+          return;
+        }
       }
 
       // Kunci sesi ujian tunggal (1 Akun = 1 Perangkat / Tab Aktif) di Supabase sebelum memulai
@@ -9627,21 +9648,30 @@ Keluarkan HANYA JSON valid dengan format persis:
 
     async function deleteAdminToken(code) {
       if (!db || !code) return;
-      const tok = store.tokens.find(t => t.code === code);
       if (!window.confirm(`Hapus token ${code} secara permanen dari Supabase?`)) return;
 
+      const adminPin = getAdminSessionPin();
+      if (!adminPin) {
+        showToast('Sesi PIN Admin tidak ditemukan. Silakan keluar dan login ulang sebagai Admin.');
+        return;
+      }
+
       try {
-        await callAdminKelolaData(
-          ['hapus_token', 'delete_token'],
-          {
-            id: tok?.id || null,
-            kode_token: code,
-            code: code
-          }
-        );
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: 'hapus_token',
+          p_payload: { kode_token: code }
+        });
+        if (error) throw error;
+
+        const res = Array.isArray(data) ? data[0] : data;
+        if (!res || (res.ok !== true && res.success !== true)) {
+          throw new Error((res && (res.error || res.message || res.pesan)) || 'Gagal menghapus token melalui RPC Admin.');
+        }
+
         await loadAdminAllDataViaRpc();
         renderAdminWorkspace();
-        showToast(`Token ${code} berhasil dihapus.`);
+        showToast(`Token ${code} berhasil dihapus dan akses peserta diperbarui.`);
       } catch (err) {
         console.error('Delete token RPC error:', err);
         showToast('Gagal menghapus token: ' + (err?.message || String(err)));

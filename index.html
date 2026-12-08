@@ -43,7 +43,7 @@
 
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+      to { opacity: 1; transform: none; }
     }
 
     @keyframes modalPopIn {
@@ -74,7 +74,7 @@
     }
 
     .animate-screen {
-      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .animate-modal {
@@ -602,68 +602,66 @@
   <!-- ===================================================================== -->
   <!-- 3. DASHBOARD PESERTA                                                  -->
   <!-- ===================================================================== -->
-  <div id="view-dashboard" class="view-section hidden animate-screen flex-1 flex min-h-screen">
-    <div id="peserta-sidebar-backdrop" onclick="togglePesertaSidebar(false)" class="hidden fixed inset-0 bg-slate-900/40 z-30 md:hidden"></div>
+  <div id="view-dashboard" class="view-section hidden flex-1 flex min-h-screen">
+    <div id="peserta-sidebar-backdrop" onclick="togglePesertaSidebar(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 md:hidden"></div>
 
-    <aside id="peserta-sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full md:translate-x-0 shrink-0">
-      <div>
-        <div class="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-[#0F172A] text-white flex items-center justify-center">
-              <i data-lucide="shield-check" class="w-4 h-4 text-[#F43F5E]"></i>
-            </span>
-            <div>
-              <div class="font-extrabold text-lg tracking-tight leading-none">
-                <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span>
-              </div>
-              <div class="text-[10px] font-semibold text-slate-400 mt-0.5">Portal Mandiri</div>
+    <aside id="peserta-sidebar" class="fixed md:sticky inset-y-0 left-0 z-50 md:z-auto h-[100dvh] md:h-screen w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 -translate-x-full md:translate-x-0 shrink-0 overflow-hidden shadow-xl md:shadow-none">
+      <div class="shrink-0 h-16 px-5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-[#0F172A] text-white flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#F43F5E]"></i>
+          </span>
+          <div>
+            <div class="font-extrabold text-lg tracking-tight leading-none">
+              <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span>
             </div>
+            <div class="text-[10px] font-semibold text-slate-400 mt-0.5">Portal Mandiri</div>
           </div>
-          <button type="button" onclick="togglePesertaSidebar(false)" class="md:hidden text-slate-400 hover:text-[#0F172A]">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
+        </div>
+        <button type="button" onclick="togglePesertaSidebar(false)" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-[#0F172A] hover:bg-slate-100" aria-label="Tutup menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto overscroll-contain p-4 space-y-6">
+        <div>
+          <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menu Navigasi</div>
+          <nav class="space-y-1">
+            <button type="button" data-pnav="dashboard" onclick="switchPesertaSection('dashboard')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#0F172A] text-white transition">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              <span>Dashboard</span>
+            </button>
+            <button type="button" data-pnav="riwayat" onclick="switchPesertaSection('riwayat')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+              <i data-lucide="history" class="w-4 h-4"></i>
+              <span>Riwayat Try Out</span>
+            </button>
+            <button type="button" data-pnav="beli" onclick="switchPesertaSection('beli')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              <span>Beli Paket &amp; Token</span>
+            </button>
+          </nav>
         </div>
 
-        <div class="p-4 space-y-6">
-          <div>
-            <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menu Navigasi</div>
-            <nav class="space-y-1">
-              <button type="button" data-pnav="dashboard" onclick="switchPesertaSection('dashboard')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#0F172A] text-white transition">
-                <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                <span>Dashboard</span>
-              </button>
-              <button type="button" data-pnav="riwayat" onclick="switchPesertaSection('riwayat')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-                <i data-lucide="history" class="w-4 h-4"></i>
-                <span>Riwayat Try Out</span>
-              </button>
-              <button type="button" data-pnav="beli" onclick="switchPesertaSection('beli')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-                <span>Beli Paket &amp; Token</span>
-              </button>
-            </nav>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100">
-            <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pusat Informasi</div>
-            <nav class="space-y-1">
-              <button type="button" data-pnav="info" onclick="switchPesertaSection('info')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-                <i data-lucide="file-text" class="w-4 h-4"></i>
-                <span>Panduan Ujian CAT</span>
-              </button>
-              <button type="button" onclick="orderTokenViaWa('Konsultasi Paket Try Out')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-                <i data-lucide="headphones" class="w-4 h-4"></i>
-                <span>Bantuan WhatsApp</span>
-              </button>
-              <button type="button" onclick="logoutUser()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#F43F5E] hover:bg-[#FFF1F2] transition">
-                <i data-lucide="log-out" class="w-4 h-4"></i>
-                <span>Keluar</span>
-              </button>
-            </nav>
-          </div>
+        <div class="pt-4 border-t border-slate-100">
+          <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pusat Informasi</div>
+          <nav class="space-y-1">
+            <button type="button" data-pnav="info" onclick="switchPesertaSection('info')" class="pnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>Panduan Ujian CAT</span>
+            </button>
+            <button type="button" onclick="orderTokenViaWa('Konsultasi Paket Try Out')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+              <i data-lucide="headphones" class="w-4 h-4"></i>
+              <span>Bantuan WhatsApp</span>
+            </button>
+            <button type="button" onclick="logoutUser()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#F43F5E] hover:bg-[#FFF1F2] transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar</span>
+            </button>
+          </nav>
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-200">
+      <div class="shrink-0 p-4 border-t border-slate-200 bg-white">
         <div class="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs">
           <div class="font-bold text-[#0F172A]">Target Passing Grade</div>
           <div class="text-slate-500 mt-1">TWK 65 • TIU 80 • TKP 166</div>
@@ -807,47 +805,70 @@
   <!-- ===================================================================== -->
   <!-- 4. RUANG UJIAN CAT & PEMBAHASAN LENGKAP                               -->
   <!-- ===================================================================== -->
-  <div id="view-exam" class="view-section hidden animate-screen flex-1 flex flex-col min-h-screen bg-[#F8FAFC] exam-unselectable">
-    <div class="bg-[#F43F5E] text-white px-4 py-1.5 text-center text-[11px] font-extrabold tracking-wide flex items-center justify-center gap-2">
+  <div id="view-exam" class="view-section hidden flex-1 flex flex-col min-h-screen bg-[#F8FAFC] exam-unselectable">
+    <div id="exam-lock-banner" class="bg-[#F43F5E] text-white px-4 py-1.5 text-center text-[11px] font-extrabold tracking-wide flex items-center justify-center gap-2">
       <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
       <span>MODE UJIAN TERKUNCI: DILARANG BUKA TAB/APLIKASI LAIN</span>
     </div>
 
-    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div>
-          <div class="font-extrabold text-base sm:text-lg tracking-tight leading-none">
-            <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span> <span class="text-xs font-bold text-slate-400">• CAT CPNS 2026</span>
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="min-w-0">
+          <div class="font-extrabold text-sm sm:text-lg tracking-tight leading-none truncate">
+            <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span> <span class="hidden sm:inline text-xs font-bold text-slate-400">• CAT CPNS 2026</span>
           </div>
           <div id="exam-package-label" class="text-[11px] font-medium text-slate-500 truncate mt-0.5">Simulasi CAT CPNS</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <div class="hidden sm:flex items-center gap-2 pr-2 border-r border-slate-200 text-right">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div class="hidden lg:flex items-center gap-2 pr-2 border-r border-slate-200 text-right">
           <div>
             <div id="exam-header-username" class="text-xs font-bold text-[#0F172A]">Peserta</div>
-            <div class="text-[10px] text-slate-400">Peserta CAT CPNS</div>
+            <div id="exam-header-role-label" class="text-[10px] text-slate-400">Peserta CAT CPNS</div>
           </div>
           <span class="w-8 h-8 rounded-full bg-[#0F172A] text-white flex items-center justify-center">
             <i data-lucide="user" class="w-4 h-4"></i>
           </span>
         </div>
 
-        <!-- Tombol Buka Sidebar Navigasi Soal KHUSUS HP -->
-        <button type="button" onclick="toggleExamNavDrawer(true)" class="md:hidden px-3 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 inline-flex items-center gap-1.5">
-          <i data-lucide="grid" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
-          <span>Navigasi Soal</span>
-        </button>
+        <!-- Kontrol Header: MODE UJIAN AKTIF -->
+        <div id="exam-header-active-controls" class="flex items-center gap-1.5 sm:gap-2.5">
+          <!-- Tombol Buka Laci Navigasi Soal KHUSUS HP -->
+          <button type="button" onclick="toggleExamNavDrawer(true)" class="md:hidden px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 inline-flex items-center gap-1 shrink-0" aria-label="Buka navigasi soal">
+            <i data-lucide="grid" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
+            <span>Soal</span>
+          </button>
 
-        <button type="button" onclick="confirmFinishExam()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          <span>Selesai Ujian</span>
-        </button>
+          <button id="exam-btn-finish-header" type="button" onclick="confirmFinishExam()" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Selesai Ujian</span>
+            <span class="sm:hidden">Selesai</span>
+          </button>
+
+          <!-- Timer Permanen Pojok Kanan Atas KHUSUS HP (di luar laci navigasi) -->
+          <div id="exam-mobile-timer-pill" class="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0F172A] text-white border border-slate-800 shrink-0" aria-label="Sisa waktu ujian">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-[#F43F5E] shrink-0"></i>
+            <span id="exam-timer-mobile" class="text-xs font-mono font-bold tracking-tight tabular-nums">20 : 00</span>
+          </div>
+        </div>
+
+        <!-- Kontrol Header: MODE PEMBAHASAN (tanpa timer & tanpa tombol Selesai Ujian) -->
+        <div id="exam-header-review-controls" class="hidden flex items-center gap-1.5 sm:gap-2.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Mode Pembahasan</span>
+          </span>
+          <button type="button" onclick="exitReviewToDashboard()" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition shrink-0">
+            <span>←</span>
+            <span class="hidden sm:inline">Kembali ke Dashboard</span>
+            <span class="sm:hidden">Dashboard</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <div class="bg-[#0F172A] text-white px-4 sm:px-6 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+    <div id="exam-status-bar" class="bg-[#0F172A] text-white px-4 sm:px-6 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#F43F5E]"></span>
         <span>Log Pengawas • Pelanggaran Tab: <strong id="exam-violation-badge">0 / 2</strong></span>
@@ -872,7 +893,7 @@
         </p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button type="button" onclick="exitExamToDashboard()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
-            Kembali ke Dashboard
+            ← Kembali ke Dashboard
           </button>
         </div>
       </div>
@@ -881,9 +902,10 @@
       <div id="exam-active-workspace" class="hidden grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
         <div id="exam-nav-backdrop" onclick="toggleExamNavDrawer(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 md:hidden"></div>
 
-        <!-- Panel Kiri (Sidebar Navigasi Soal — Tersembunyi di HP) -->
-        <aside id="exam-nav-drawer" class="fixed md:static top-0 right-0 z-50 md:z-auto h-screen md:h-auto w-72 md:w-auto md:col-span-4 bg-white md:bg-transparent border-l md:border-none border-slate-200 p-5 md:p-0 flex flex-col gap-4 transition-transform duration-200 translate-x-full md:translate-x-0 overflow-y-auto">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
+        <!-- Panel Kiri (Sidebar Navigasi Soal — Fixed Drawer di HP tanpa Timer agar Timer tetap di Header) -->
+        <aside id="exam-nav-drawer" class="fixed md:static inset-y-0 right-0 z-50 md:z-auto h-[100dvh] md:h-auto w-72 md:w-auto md:col-span-4 bg-white md:bg-transparent border-l md:border-none border-slate-200 p-4 md:p-0 flex flex-col gap-4 transition-transform duration-200 translate-x-full md:translate-x-0 overflow-hidden md:overflow-visible shadow-xl md:shadow-none">
+          <!-- Kartu Timer Khusus Desktop (di HP timer dipindah permanen ke pojok kanan atas header) -->
+          <div class="hidden md:flex bg-white border border-slate-200 rounded-2xl p-4 items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-center text-[#0F172A]">
                 <i data-lucide="clock" class="w-5 h-5"></i>
@@ -899,23 +921,21 @@
             <div id="exam-timer-display" class="text-xl font-extrabold font-mono text-[#0F172A]">20 : 00</div>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 flex-1 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                  <h3 class="text-sm font-extrabold text-[#0F172A]">Navigasi Nomor Soal</h3>
-                  <p class="text-[11px] text-slate-500">Pilih nomor untuk lompat ke butir soal</p>
-                </div>
-                <div class="text-right">
-                  <div class="text-[10px] font-bold uppercase text-slate-400">Dijawab</div>
-                  <div id="exam-progress-summary" class="text-xs font-extrabold text-[#0F172A]">0 / 0</div>
-                </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="shrink-0 flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#0F172A]">Navigasi Nomor Soal</h3>
+                <p class="text-[11px] text-slate-500">Pilih nomor untuk lompat ke butir soal</p>
               </div>
-
-              <div id="exam-number-grid" class="mt-4 grid grid-cols-5 gap-2 max-h-[48vh] overflow-y-auto pr-1"></div>
+              <div class="text-right">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Dijawab</div>
+                <div id="exam-progress-summary" class="text-xs font-extrabold text-[#0F172A]">0 / 0</div>
+              </div>
             </div>
 
-            <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <div id="exam-number-grid" class="mt-4 flex-1 overflow-y-auto overscroll-contain grid grid-cols-5 gap-2 content-start md:max-h-[48vh] pr-1"></div>
+
+            <div class="shrink-0 mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#0F172A] inline-block"></span>Dijawab</span>
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#FFF1F2] border border-[#F43F5E] inline-block"></span>Aktif</span>
               <button type="button" onclick="toggleExamNavDrawer(false)" class="md:hidden font-bold text-[#F43F5E]">Tutup</button>
@@ -969,18 +989,34 @@
         </div>
       </div>
 
-      <!-- Area Pembahasan Lengkap -->
+      <!-- Area Pembahasan Lengkap (Read-Only / Terkunci) -->
       <div id="exam-review-workspace" class="hidden animate-screen space-y-5 select-text">
         <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#F43F5E]">Evaluasi &amp; Pembahasan</span>
-            <h2 id="review-header-title" class="text-lg font-extrabold text-[#0F172A]">Pembahasan Lengkap Butir Soal</h2>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">Mode Pembahasan</span>
+              <span class="text-[11px] font-semibold text-slate-400">Jawaban Terkunci • Hanya Baca</span>
+            </div>
+            <h2 id="review-header-title" class="text-base sm:text-lg font-extrabold text-[#0F172A] mt-1.5">Pembahasan Lengkap Butir Soal</h2>
+            <div id="review-summary-badges" class="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
           </div>
-          <button type="button" onclick="exitExamToDashboard()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
-            Oke, Kembali ke Dashboard
+          <button type="button" onclick="exitReviewToDashboard()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
+            <span>← Kembali ke Dashboard</span>
           </button>
         </div>
+
         <div id="exam-review-list" class="space-y-4"></div>
+
+        <!-- Tombol Kembali ke Dashboard setelah nomor soal terakhir -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-center sm:text-left">
+            <div class="text-sm font-extrabold text-[#0F172A]">Selesai Meninjau Pembahasan?</div>
+            <p class="text-xs text-slate-500 mt-0.5">Nilai ujian Anda sudah tersimpan. Anda dapat kembali ke Dashboard Peserta kapan saja.</p>
+          </div>
+          <button type="button" onclick="exitReviewToDashboard()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 transition shrink-0">
+            <span>← Kembali ke Dashboard</span>
+          </button>
+        </div>
       </div>
     </main>
   </div>
@@ -988,61 +1024,59 @@
   <!-- ===================================================================== -->
   <!-- 5. PANEL ADMIN (5 MENU LENGKAP + AI + IMPORT + + TAMBAH PAKET TO)     -->
   <!-- ===================================================================== -->
-  <div id="view-admin" class="view-section hidden animate-screen flex-1 flex min-h-screen">
-    <div id="admin-sidebar-backdrop" onclick="toggleAdminSidebar(false)" class="hidden fixed inset-0 bg-slate-900/40 z-30 md:hidden"></div>
+  <div id="view-admin" class="view-section hidden flex-1 flex min-h-screen">
+    <div id="admin-sidebar-backdrop" onclick="toggleAdminSidebar(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 md:hidden"></div>
 
-    <aside id="admin-sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full md:translate-x-0 shrink-0">
-      <div>
-        <div class="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <div class="font-extrabold text-lg tracking-tight leading-none">
-              <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span>
-            </div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Admin Workspace</div>
+    <aside id="admin-sidebar" class="fixed md:sticky inset-y-0 left-0 z-50 md:z-auto h-[100dvh] md:h-screen w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 -translate-x-full md:translate-x-0 shrink-0 overflow-hidden shadow-xl md:shadow-none">
+      <div class="shrink-0 h-16 px-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="font-extrabold text-lg tracking-tight leading-none">
+            <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span>
           </div>
-          <button type="button" onclick="toggleAdminSidebar(false)" class="md:hidden text-slate-400 hover:text-[#0F172A]">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Admin Workspace</div>
         </div>
-
-        <div class="p-3.5">
-          <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Navigasi Sistem</div>
-          <nav class="space-y-1">
-            <button type="button" data-anav="overview" onclick="switchAdminMenu('overview')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#0F172A] text-white transition">
-              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-              <span>Dashboard Utama</span>
-            </button>
-            <button type="button" data-anav="bank" onclick="switchAdminMenu('bank')" class="anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-              <span class="flex items-center gap-3">
-                <i data-lucide="sparkles" class="w-4 h-4"></i>
-                <span>Bank Soal &amp; AI</span>
-              </span>
-              <span id="admin-nav-pkg-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E]">0 TO</span>
-            </button>
-            <button type="button" data-anav="users" onclick="switchAdminMenu('users')" class="anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-              <span class="flex items-center gap-3">
-                <i data-lucide="users" class="w-4 h-4"></i>
-                <span>Database Pengguna</span>
-              </span>
-              <span id="admin-nav-user-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F5F9] text-[#0F172A]">0</span>
-            </button>
-            <button type="button" data-anav="tokens" onclick="switchAdminMenu('tokens')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-              <i data-lucide="ticket" class="w-4 h-4"></i>
-              <span>Manajemen Token &amp; WA</span>
-            </button>
-            <button type="button" data-anav="settings" onclick="switchAdminMenu('settings')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-              <i data-lucide="settings" class="w-4 h-4"></i>
-              <span>Pengaturan Sistem</span>
-            </button>
-            <button type="button" data-anav="landing" onclick="switchAdminMenu('landing')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
-              <i data-lucide="layout-template" class="w-4 h-4"></i>
-              <span>Pengaturan Landing Page</span>
-            </button>
-          </nav>
-        </div>
+        <button type="button" onclick="toggleAdminSidebar(false)" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-[#0F172A] hover:bg-slate-100" aria-label="Tutup sidebar admin">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
-      <div class="p-3.5 border-t border-slate-200 space-y-2.5">
+      <div class="flex-1 overflow-y-auto overscroll-contain p-3.5">
+        <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Navigasi Sistem</div>
+        <nav class="space-y-1">
+          <button type="button" data-anav="overview" onclick="switchAdminMenu('overview')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#0F172A] text-white transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard Utama</span>
+          </button>
+          <button type="button" data-anav="bank" onclick="switchAdminMenu('bank')" class="anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Bank Soal &amp; AI</span>
+            </span>
+            <span id="admin-nav-pkg-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E]">0 TO</span>
+          </button>
+          <button type="button" data-anav="users" onclick="switchAdminMenu('users')" class="anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Database Pengguna</span>
+            </span>
+            <span id="admin-nav-user-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F1F5F9] text-[#0F172A]">0</span>
+          </button>
+          <button type="button" data-anav="tokens" onclick="switchAdminMenu('tokens')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+            <i data-lucide="ticket" class="w-4 h-4"></i>
+            <span>Manajemen Token &amp; WA</span>
+          </button>
+          <button type="button" data-anav="settings" onclick="switchAdminMenu('settings')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Pengaturan Sistem</span>
+          </button>
+          <button type="button" data-anav="landing" onclick="switchAdminMenu('landing')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A] transition">
+            <i data-lucide="layout-template" class="w-4 h-4"></i>
+            <span>Pengaturan Landing Page</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="shrink-0 p-3.5 border-t border-slate-200 bg-white space-y-2.5">
         <div class="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-[#0F172A] text-white text-xs font-bold flex items-center justify-center shrink-0">AU</div>
           <div class="min-w-0">
@@ -2796,6 +2830,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       tokens: [],
       history: [],
       currentUserId: null,
+      currentUserEmail: null,
       isAdmin: false,
       adminToken: null,
       settings: {
@@ -2875,16 +2910,113 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       } catch (e) {}
     }
 
+    const ADMIN_PIN_SESSION_KEY = 'lulusinasn_admin_pin';
+
+    function getAdminSessionPin() {
+      try {
+        return String(sessionStorage.getItem(ADMIN_PIN_SESSION_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setAdminSessionPin(pin) {
+      try {
+        const clean = String(pin || '').trim();
+        if (clean) sessionStorage.setItem(ADMIN_PIN_SESSION_KEY, clean);
+        else sessionStorage.removeItem(ADMIN_PIN_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function clearAdminSessionPin() {
+      try { sessionStorage.removeItem(ADMIN_PIN_SESSION_KEY); } catch (e) {}
+    }
+
+    function expandPaketTerbukaEntries(...inputs) {
+      const paidAllIds = store.packages.filter(p => !p.free).map(p => p.id);
+      const validIds = new Set(store.packages.map(p => p.id));
+      const result = new Set();
+
+      const processEntry = (entry) => {
+        const str = String(entry || '').trim();
+        if (!str) return;
+        const lower = str.toLowerCase();
+
+        // Jika berisi 'ALL', 'SEMUA', atau 'bundling'/'bundle' generik -> buka seluruh seri TO yang tersedia
+        if (
+          lower === 'all' ||
+          lower === 'semua' ||
+          lower === 'all_to' ||
+          lower === 'bundling' ||
+          lower === 'bundle' ||
+          lower === 'paket bundling' ||
+          lower === 'paket bundle'
+        ) {
+          paidAllIds.forEach(id => result.add(id));
+          return;
+        }
+
+        // Cocokkan langsung dengan ID paket
+        if (validIds.has(str)) {
+          result.add(str);
+          return;
+        }
+        const byIdCase = store.packages.find(p => p.id.toLowerCase() === lower);
+        if (byIdCase) {
+          result.add(byIdCase.id);
+          return;
+        }
+
+        // Cocokkan dengan nama bundle yang dikonfigurasi Admin
+        const matchedBundle = (store.settings.bundles || []).find(
+          b => b.name && String(b.name).trim().toLowerCase() === lower
+        );
+        if (matchedBundle && Array.isArray(matchedBundle.packageIds) && matchedBundle.packageIds.length > 0) {
+          matchedBundle.packageIds.forEach(pid => { if (validIds.has(pid)) result.add(pid); });
+          return;
+        }
+
+        // Jika label mengandung kata 'bundling' atau 'bundle' tanpa kecocokan bundle spesifik -> buka seluruh seri TO
+        if (lower.includes('bundling') || lower.includes('bundle')) {
+          paidAllIds.forEach(id => result.add(id));
+          return;
+        }
+
+        // Cocokkan dengan nama paket (mis. "TO 1", "Try Out SKD 1")
+        const byName = store.packages.find(p =>
+          !p.free && (
+            p.name.toLowerCase() === lower ||
+            lower.includes(p.name.toLowerCase()) ||
+            lower.includes(p.id.toLowerCase())
+          )
+        );
+        if (byName) {
+          result.add(byName.id);
+          return;
+        }
+
+        // Pertahankan nilai mentah bila katalog paket belum selesai termuat
+        result.add(str);
+      };
+
+      inputs.forEach(raw => {
+        if (!raw) return;
+        parsePaketTerbukaArray(raw).forEach(processEntry);
+      });
+
+      return Array.from(result);
+    }
+
     function syncCurrentUserState() {
       const u = store.users.find(item => item.id === store.currentUserId) || null;
       if (u) {
         const cached = loadCachedUserPaketTerbuka(u.id);
-        const fromDb = parsePaketTerbukaArray(u.paket_terbuka);
+        const expanded = expandPaketTerbukaEntries(u.paket_terbuka, cached);
         const unlockedAll = getUnlockedPackagesForUser(u).filter(pid => {
           const pkg = store.packages.find(p => p.id === pid);
           return pkg && !pkg.free;
         });
-        const merged = Array.from(new Set([...fromDb, ...cached, ...unlockedAll]));
+        const merged = Array.from(new Set([...expanded, ...unlockedAll]));
         u.paket_terbuka = merged;
         saveCachedUserPaketTerbuka(u.id, merged);
         appState.currentUser = u;
@@ -3044,6 +3176,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           currentUserId: store.currentUserId,
+          currentUserEmail: store.currentUserEmail || null,
           isAdmin: store.isAdmin,
           adminToken: store.adminToken || null
         }));
@@ -3056,6 +3189,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (!raw) return;
         const parsed = JSON.parse(raw);
         store.currentUserId = parsed.currentUserId || null;
+        store.currentUserEmail = parsed.currentUserEmail ? String(parsed.currentUserEmail).trim().toLowerCase() : null;
         store.isAdmin = Boolean(parsed.isAdmin);
         store.adminToken = parsed.adminToken || null;
       } catch (e) {}
@@ -3287,6 +3421,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         .filter(Boolean);
 
       return {
+        id: row.id ? String(row.id) : code,
         code,
         userId: row.user_id ? String(row.user_id) : null,
         userName: row.pemilik_nama || 'Peserta',
@@ -3329,11 +3464,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       const unlocked = new Set(store.packages.filter(p => p.free).map(p => p.id));
       const userWaNorm = normalizeWa(user.wa);
 
-      // 1. Sumber permanen utama: kolom `paket_terbuka` milik peserta + cache localStorage
-      parsePaketTerbukaArray(user.paket_terbuka).forEach(pid => {
-        if (store.packages.some(p => p.id === pid)) unlocked.add(pid);
-      });
-      loadCachedUserPaketTerbuka(user.id).forEach(pid => {
+      // 1. Sumber permanen utama: kolom `paket_terbuka` milik peserta + cache localStorage (mendukung 'ALL' & 'bundling')
+      expandPaketTerbukaEntries(user.paket_terbuka, loadCachedUserPaketTerbuka(user.id)).forEach(pid => {
         if (store.packages.some(p => p.id === pid)) unlocked.add(pid);
       });
 
@@ -3376,8 +3508,200 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     }
 
     // =========================================================================
-    // SINKRONISASI REAL-TIME DENGAN SUPABASE
+    // SINKRONISASI AMAN DENGAN SUPABASE (TERBATAS SESUAI PERAN & ON-DEMAND)
     // =========================================================================
+    const PUBLIC_SETTINGS_KEYS = [
+      'BUNDLE_NAME',
+      'WA_ADMIN',
+      'TEMPLATE_WA_PEMBELIAN',
+      'COMING_SOON_PACKAGES',
+      'BUNDLES_JSON',
+      'LANDING_CONFIG_JSON'
+    ];
+
+    async function loadQuestionsForPackage(pkgId) {
+      if (!pkgId) return [];
+      if (!db) return store.questions.filter(q => q.pkgId === pkgId);
+      const { data, error } = await db
+        .from('bank_soal')
+        .select('*')
+        .eq('paket_id', pkgId)
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      if (Array.isArray(data)) {
+        const mapped = data.map(mapQuestionRow);
+        const others = store.questions.filter(q => q.pkgId !== pkgId);
+        store.questions = [...others, ...mapped];
+        syncAppStatePengaturan();
+        return mapped;
+      }
+      return store.questions.filter(q => q.pkgId === pkgId);
+    }
+
+    async function fetchSinglePesertaProfile(email = null, userId = null) {
+      if (!db) return null;
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (cleanEmail) {
+        const { data, error } = await db
+          .from('peserta')
+          .select('*')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+        if (!error && data) return data;
+        // Fallback case-insensitive untuk 1 baris email jika ada huruf kapital di database lama
+        const { data: ilikeRow } = await db
+          .from('peserta')
+          .select('*')
+          .ilike('email', cleanEmail)
+          .limit(1)
+          .maybeSingle();
+        if (ilikeRow) return ilikeRow;
+      }
+      if (userId) {
+        const { data: byIdRow } = await db
+          .from('peserta')
+          .select('*')
+          .eq('id', userId)
+          .maybeSingle();
+        if (byIdRow) return byIdRow;
+      }
+      return null;
+    }
+
+    function applyAdminRpcPayload(rpcData) {
+      if (!rpcData || typeof rpcData !== 'object') return;
+      const rawUsers = rpcData.peserta || rpcData.users;
+      const rawTokens = rpcData.tokens;
+      const rawHistory = rpcData.riwayat_ujian || rpcData.riwayat || rpcData.history;
+      const rawQuestions = rpcData.bank_soal || rpcData.soal || rpcData.questions;
+      const rawPackages = rpcData.paket_to || rpcData.packages;
+      const rawSys = rpcData.pengaturan_sistem || rpcData.pengaturan;
+      const rawKv = rpcData.settings;
+
+      if (Array.isArray(rawPackages)) {
+        store.packages = rawPackages.map(mapPackageRow).sort((a, b) => {
+          if (a.free !== b.free) return a.free ? -1 : 1;
+          return String(a.id).localeCompare(String(b.id), 'id', { numeric: true });
+        });
+        ensureDefaultBundlesList();
+        if (!activeAdminBankPkg || !store.packages.some(p => p.id === activeAdminBankPkg)) {
+          activeAdminBankPkg = store.packages[0]?.id || '';
+        }
+      }
+      if (Array.isArray(rawUsers)) store.users = rawUsers.map(mapUserRow);
+      if (Array.isArray(rawTokens)) store.tokens = rawTokens.map(mapTokenRow);
+      if (Array.isArray(rawHistory)) store.history = rawHistory.map(mapHistoryRow);
+      if (Array.isArray(rawQuestions)) store.questions = rawQuestions.map(mapQuestionRow);
+
+      const sysObj = Array.isArray(rawSys) ? rawSys[0] : rawSys;
+      if (sysObj && typeof sysObj === 'object') {
+        if (sysObj.harga_normal_satuan !== undefined) store.settings.priceSatuan = Number(sysObj.harga_normal_satuan ?? 0);
+        if (sysObj.harga_diskon_satuan !== undefined) store.settings.discountSatuan = Number(sysObj.harga_diskon_satuan ?? 0);
+        if (sysObj.harga_normal_bundle !== undefined) store.settings.priceBundle = Number(sysObj.harga_normal_bundle ?? 0);
+        if (sysObj.harga_diskon_bundle !== undefined) store.settings.discountBundle = Number(sysObj.harga_diskon_bundle ?? 0);
+        if (Array.isArray(sysObj.paket_bundling)) store.settings.bundlePackages = sysObj.paket_bundling;
+        if (sysObj.wa_admin && String(sysObj.wa_admin).trim()) store.settings.waAdmin = normalizeWa(sysObj.wa_admin);
+        if (sysObj.pin_admin && String(sysObj.pin_admin).trim()) store.settings.adminPassword = String(sysObj.pin_admin).trim();
+        if (sysObj.template_wa) {
+          const trimmedTpl = String(sysObj.template_wa).trim();
+          store.settings.waTemplate = (trimmedTpl === LEGACY_WA_TOKEN_TEMPLATE) ? DEFAULT_WA_TOKEN_TEMPLATE : trimmedTpl;
+        }
+        if (sysObj.template_wa_reset_sandi) store.settings.waResetTemplate = sysObj.template_wa_reset_sandi;
+      }
+      if (Array.isArray(rawKv)) {
+        rawKv.forEach(item => {
+          if (item.key === 'PIN_ADMIN' && item.value && !store.settings.adminPassword) store.settings.adminPassword = String(item.value).trim();
+          if (item.key === 'GEMINI_API_KEY' && item.value) store.settings.geminiApiKey = item.value;
+          if (item.key === 'GEMINI_MODEL' && item.value) store.settings.geminiModel = item.value;
+          if (item.key === 'BUNDLE_NAME' && item.value) store.settings.bundleName = item.value;
+          if (item.key === 'WA_ADMIN' && item.value && !store.settings.waAdmin) store.settings.waAdmin = normalizeWa(item.value);
+          if (item.key === 'TEMPLATE_WA_RESET_SANDI' && item.value) store.settings.waResetTemplate = item.value;
+          if (item.key === 'TEMPLATE_WA_PEMBELIAN' && item.value) store.settings.waOrderTemplate = item.value;
+          if (item.key === 'COMING_SOON_PACKAGES' && item.value) {
+            try {
+              const parsed = JSON.parse(item.value);
+              if (Array.isArray(parsed)) store.settings.comingSoonIds = parsed.map(String);
+            } catch (e) {}
+          }
+          if (item.key === 'BUNDLES_JSON' && item.value) {
+            try {
+              const parsed = JSON.parse(item.value);
+              if (Array.isArray(parsed)) store.settings.bundles = parsed;
+            } catch (e) {}
+          }
+          if (item.key === 'LANDING_CONFIG_JSON' && item.value) {
+            try {
+              const parsed = JSON.parse(item.value);
+              if (parsed && typeof parsed === 'object') {
+                store.settings.landingConfig = { ...DEFAULT_LANDING_CONFIG, ...parsed };
+              }
+            } catch (e) {}
+          }
+        });
+      }
+      syncAppStatePengaturan();
+    }
+
+    async function loadAdminAllDataViaRpc(pinOverride = null) {
+      if (!db) throw new Error('Koneksi Supabase belum siap.');
+      const adminPin = String(pinOverride || getAdminSessionPin() || '').trim();
+      if (!adminPin) {
+        return { ok: false, error: 'PIN sesi Admin tidak ditemukan di sessionStorage.' };
+      }
+
+      const { data, error } = await db.rpc('admin_get_all_data', { p_pin: adminPin });
+      if (error) throw error;
+
+      const res = Array.isArray(data) ? data[0] : data;
+      if (!res || res.ok !== true) {
+        return {
+          ok: false,
+          error: (res && (res.error || res.message || res.pesan)) || 'PIN Admin tidak valid.'
+        };
+      }
+
+      applyAdminRpcPayload(res);
+      return res;
+    }
+
+    async function callAdminKelolaData(aksiOrList, payload) {
+      if (!db) throw new Error('Koneksi Supabase belum siap.');
+      const adminPin = getAdminSessionPin();
+      if (!adminPin) {
+        throw new Error('Sesi PIN Admin tidak ditemukan. Silakan keluar lalu login ulang sebagai Admin.');
+      }
+
+      const candidates = Array.isArray(aksiOrList) ? aksiOrList : [aksiOrList];
+      let lastErrMsg = 'Gagal memproses aksi admin.';
+
+      for (let i = 0; i < candidates.length; i++) {
+        const aksi = candidates[i];
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: aksi,
+          p_payload: payload
+        });
+        if (error) {
+          throw new Error(error.message || String(error));
+        }
+        const res = Array.isArray(data) ? data[0] : data;
+        if (res && (res.ok === true || res.success === true)) {
+          return res;
+        }
+        lastErrMsg = (res && (res.error || res.message || res.pesan)) || lastErrMsg;
+        const lowerErr = String(lastErrMsg).toLowerCase();
+        const isUnknownAction =
+          lowerErr.includes('aksi') ||
+          lowerErr.includes('action') ||
+          lowerErr.includes('tidak dikenal') ||
+          lowerErr.includes('unknown');
+        if (!isUnknownAction) {
+          throw new Error(lastErrMsg);
+        }
+      }
+      throw new Error(lastErrMsg);
+    }
+
     async function refreshAllFromSupabase(showFeedback = false) {
       if (!db) {
         showToast('Koneksi Supabase belum siap. Periksa koneksi internet.');
@@ -3385,28 +3709,24 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       }
 
       try {
-        const [
-          pkgRes,
-          setRes,
-          kvRes,
-          appSetRes,
-          soalRes,
-          userRes,
-          tokRes,
-          histRes
-        ] = await Promise.all([
-          db.from('paket_to').select('*').order('created_at', { ascending: true }),
-          db.from('pengaturan_sistem').select('*').eq('id', 1).maybeSingle(),
-          db.from('settings').select('*'),
-          db.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-          db.from('bank_soal').select('*').order('created_at', { ascending: true }),
-          db.from('peserta').select('*').order('created_at', { ascending: false }),
-          db.from('tokens').select('*').order('created_at', { ascending: false }),
-          db.from('riwayat_ujian').select('*').order('created_at', { ascending: true })
-        ]);
+        const isAdminMode = Boolean(store.isAdmin);
 
-        // 1. Pengaturan Sistem (sumber utama: public.pengaturan_sistem id = 1)
-        let hasSysPin = false;
+        // 1. Data katalog publik & konfigurasi non-sensitif (aman untuk RLS & pengunjung umum)
+        const baseQueries = [
+          db.from('paket_to').select('*').order('created_at', { ascending: true }),
+          db.from('pengaturan_sistem')
+            .select('id, harga_normal_satuan, harga_diskon_satuan, harga_normal_bundle, harga_diskon_bundle, paket_bundling, wa_admin')
+            .eq('id', 1)
+            .maybeSingle(),
+          isAdminMode
+            ? db.from('settings').select('*')
+            : db.from('settings').select('key, value').in('key', PUBLIC_SETTINGS_KEYS),
+          db.from('app_settings').select('id, admin_whatsapp').eq('id', 1).maybeSingle()
+        ];
+
+        const [pkgRes, setRes, kvRes, appSetRes] = await Promise.all(baseQueries);
+
+        // Pengaturan Publik (harga, bundling, WA admin, landing page)
         let hasSysWa = false;
         if (setRes.data) {
           const s = setRes.data;
@@ -3419,26 +3739,14 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
             store.settings.waAdmin = normalizeWa(s.wa_admin);
             hasSysWa = true;
           }
-          if (s.pin_admin && String(s.pin_admin).trim()) {
-            store.settings.adminPassword = String(s.pin_admin).trim();
-            hasSysPin = true;
-          }
-          if (s.template_wa) {
-            const trimmedTpl = String(s.template_wa).trim();
-            store.settings.waTemplate = (trimmedTpl === LEGACY_WA_TOKEN_TEMPLATE)
-              ? DEFAULT_WA_TOKEN_TEMPLATE
-              : trimmedTpl;
-          }
-          if (s.template_wa_reset_sandi) store.settings.waResetTemplate = s.template_wa_reset_sandi;
         }
         if (Array.isArray(kvRes.data)) {
           kvRes.data.forEach(item => {
-            if (item.key === 'PIN_ADMIN' && item.value && !hasSysPin) store.settings.adminPassword = String(item.value).trim();
-            if (item.key === 'GEMINI_API_KEY' && item.value) store.settings.geminiApiKey = item.value;
-            if (item.key === 'GEMINI_MODEL' && item.value) store.settings.geminiModel = item.value;
+            if (isAdminMode && item.key === 'GEMINI_API_KEY' && item.value) store.settings.geminiApiKey = item.value;
+            if (isAdminMode && item.key === 'GEMINI_MODEL' && item.value) store.settings.geminiModel = item.value;
             if (item.key === 'BUNDLE_NAME' && item.value) store.settings.bundleName = item.value;
             if (item.key === 'WA_ADMIN' && item.value && !hasSysWa && !store.settings.waAdmin) store.settings.waAdmin = normalizeWa(item.value);
-            if (item.key === 'TEMPLATE_WA_RESET_SANDI' && item.value) store.settings.waResetTemplate = item.value;
+            if (isAdminMode && item.key === 'TEMPLATE_WA_RESET_SANDI' && item.value) store.settings.waResetTemplate = item.value;
             if (item.key === 'TEMPLATE_WA_PEMBELIAN' && item.value) store.settings.waOrderTemplate = item.value;
             if (item.key === 'COMING_SOON_PACKAGES' && item.value) {
               try {
@@ -3466,7 +3774,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           store.settings.waAdmin = normalizeWa(appSetRes.data.admin_whatsapp);
         }
 
-        // 2. Paket TO (urutkan paket gratis di awal, diikuti seluruh seri TO lainnya)
+        // Paket TO (urutkan paket gratis di awal, diikuti seluruh seri TO lainnya)
         if (Array.isArray(pkgRes.data)) {
           store.packages = pkgRes.data.map(mapPackageRow).sort((a, b) => {
             if (a.free !== b.free) return a.free ? -1 : 1;
@@ -3478,30 +3786,58 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           activeAdminBankPkg = store.packages[0]?.id || '';
         }
 
-        // 3. Bank Soal
-        if (Array.isArray(soalRes.data)) {
-          store.questions = soalRes.data.map(mapQuestionRow);
+        if (isAdminMode) {
+          // 2A. PANEL ADMIN: muat seluruh peserta, tokens, riwayat_ujian, & bank_soal melalui RPC server-side `admin_get_all_data`
+          const adminPin = getAdminSessionPin();
+          if (adminPin) {
+            const rpcAdmin = await loadAdminAllDataViaRpc(adminPin);
+            if (!rpcAdmin || rpcAdmin.ok !== true) {
+              store.isAdmin = false;
+              clearAdminSessionPin();
+              saveSessionState();
+              showToast(rpcAdmin?.error || 'Sesi Admin telah berakhir. Silakan masuk kembali dengan PIN Admin.');
+              openAuthView('login');
+              return;
+            }
+          } else {
+            // PIN sesi tidak ada di sessionStorage (misal tab baru): minta login admin ulang demi keamanan RLS
+            store.isAdmin = false;
+            saveSessionState();
+          }
+        } else {
+          // 2B. PENGUNJUNG / PESERTA: JANGAN tarik seluruh tokens, peserta, bank_soal, maupun riwayat_ujian!
+          store.tokens = [];
+          const existingEmail = String(
+            store.currentUserEmail || appState.currentUser?.email || getCurrentUser()?.email || ''
+          ).trim().toLowerCase();
+
+          if (existingEmail || store.currentUserId) {
+            const singleRow = await fetchSinglePesertaProfile(existingEmail, store.currentUserId);
+            if (singleRow) {
+              const mappedUser = mapUserRow(singleRow);
+              store.users = [mappedUser];
+              store.currentUserId = mappedUser.id;
+              store.currentUserEmail = mappedUser.email;
+              saveSessionState();
+
+              const { data: myHistRows } = await db
+                .from('riwayat_ujian')
+                .select('*')
+                .eq('peserta_id', mappedUser.id)
+                .order('created_at', { ascending: true });
+              store.history = Array.isArray(myHistRows) ? myHistRows.map(mapHistoryRow) : [];
+            } else {
+              store.users = [];
+              store.history = [];
+            }
+          } else {
+            store.users = [];
+            store.history = [];
+          }
         }
 
         syncAppStatePengaturan();
         applyLandingPageConfig();
-
-        // 4. Peserta
-        if (Array.isArray(userRes.data)) {
-          store.users = userRes.data.map(mapUserRow);
-        }
-
-        // 5. Tokens
-        if (Array.isArray(tokRes.data)) {
-          store.tokens = tokRes.data.map(mapTokenRow);
-        }
-
-        // 6. Riwayat Ujian
-        if (Array.isArray(histRes.data)) {
-          store.history = histRes.data.map(mapHistoryRow);
-        }
-
-        // Sinkronkan currentUser (paket_terbuka & cache localStorage) setelah users, tokens, dan history dimuat
         syncCurrentUserState();
 
         // Re-render tampilan aktif
@@ -3517,7 +3853,29 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       }
     }
 
+    function setBodyScrollLock(locked) {
+      const shouldLock = Boolean(locked) && window.innerWidth < 768;
+      document.body.classList.toggle('overflow-hidden', shouldLock);
+    }
+
+    function closeAllMobileDrawers() {
+      document.getElementById('peserta-sidebar')?.classList.add('-translate-x-full');
+      document.getElementById('peserta-sidebar-backdrop')?.classList.add('hidden');
+      document.getElementById('admin-sidebar')?.classList.add('-translate-x-full');
+      document.getElementById('admin-sidebar-backdrop')?.classList.add('hidden');
+      document.getElementById('exam-nav-drawer')?.classList.add('translate-x-full');
+      document.getElementById('exam-nav-backdrop')?.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) {
+        document.body.classList.remove('overflow-hidden');
+      }
+    });
+
     function navigateTo(viewName) {
+      closeAllMobileDrawers();
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('view-' + viewName)?.classList.remove('hidden');
       document.getElementById('profile-dropdown-menu')?.classList.add('hidden');
@@ -4085,13 +4443,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
 
         const mapped = mapUserRow(pesertaRow);
-        const existingIdx = store.users.findIndex(u => u.id === mapped.id);
-        if (existingIdx >= 0) {
-          store.users[existingIdx] = mapped;
-        } else {
-          store.users.unshift(mapped);
-        }
+        store.users = [mapped];
         store.currentUserId = mapped.id;
+        store.currentUserEmail = mapped.email;
         store.isAdmin = false;
         saveSessionState();
 
@@ -4187,8 +4541,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (insErr) throw insErr;
 
         const mapped = mapUserRow(inserted);
-        store.users.unshift(mapped);
+        store.users = [mapped];
         store.currentUserId = mapped.id;
+        store.currentUserEmail = mapped.email;
         store.isAdmin = false;
         saveSessionState();
 
@@ -4251,83 +4606,45 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       setGoogleAuthUiState(true, '');
 
       try {
-        // 1. Login Admin murni melalui email & password admin (selalu cek PIN terbaru dari Supabase/appState)
+        // 1. Login Admin melalui RPC server-side `admin_get_all_data` (kompatibel penuh dengan RLS)
         if (identifier === ADMIN_EMAIL) {
-          let verified = false;
-          let serverToken = null;
-          let dbPin = '';
-
-          // Ambil nilai pin_admin terbaru langsung dari public.pengaturan_sistem (id = 1), fallback ke settings.PIN_ADMIN
-          if (db) {
-            try {
-              const [sysPinRes, kvPinRes] = await Promise.all([
-                db.from('pengaturan_sistem').select('pin_admin, wa_admin').eq('id', 1).maybeSingle(),
-                db.from('settings').select('value').eq('key', 'PIN_ADMIN').maybeSingle()
-              ]);
-              if (sysPinRes?.data?.pin_admin && String(sysPinRes.data.pin_admin).trim()) {
-                dbPin = String(sysPinRes.data.pin_admin).trim();
-              } else if (kvPinRes?.data?.value && String(kvPinRes.data.value).trim()) {
-                dbPin = String(kvPinRes.data.value).trim();
-              }
-              if (sysPinRes?.data?.wa_admin && String(sysPinRes.data.wa_admin).trim()) {
-                store.settings.waAdmin = normalizeWa(sysPinRes.data.wa_admin);
-              }
-              if (dbPin) {
-                store.settings.adminPassword = dbPin;
-                syncAppStatePengaturan();
-              }
-            } catch (pinFetchErr) {
-              console.warn('Fetch latest pin_admin notice:', pinFetchErr);
-            }
-          }
-
-          const effectivePin = dbPin || appState.pengaturan?.pin_admin || store.settings.adminPassword || '';
-
-          if (effectivePin) {
-            // Verifikasi ketat terhadap PIN terbaru dari Supabase / appState
-            if (String(password).trim() === String(effectivePin).trim()) {
-              verified = true;
-            }
-          } else if (String(password).trim() === 'admin123') {
-            // Cadangan awal hanya jika database belum memiliki PIN tersimpan
-            verified = true;
-          }
-
-          // Opsional: coba minta token HMAC dari serverless Vercel /api/verify-admin (atau verifikasi fallback jika DB belum punya PIN)
-          if (verified || !effectivePin) {
-            try {
-              const res = await fetch('/api/verify-admin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pin: password })
-              });
-              if (res.ok) {
-                const data = await res.json().catch(() => ({}));
-                if (data.ok && data.adminToken) {
-                  serverToken = data.adminToken;
-                  if (!effectivePin) verified = true;
-                }
-              }
-            } catch (apiErr) {
-              if (!navigator.onLine) {
-                showGlobalOfflineOverlay(true);
-                return;
-              }
-            }
-          }
-
-          if (!verified) {
-            showLoginErrorModal('Kata sandi Admin yang Anda masukkan salah. Silakan periksa kembali.');
+          if (!db) {
+            showGlobalOfflineOverlay(true);
             return;
           }
 
+          const cleanPin = String(password || '').trim();
+          const adminRes = await loadAdminAllDataViaRpc(cleanPin);
+
+          if (!adminRes || adminRes.ok !== true) {
+            showLoginErrorModal(adminRes?.error || 'PIN / Kata sandi Admin yang Anda masukkan salah. Silakan periksa kembali.');
+            return;
+          }
+
+          // Simpan PIN sesi admin di sessionStorage untuk aksi Panel Admin (admin_get_all_data & admin_kelola_data)
+          setAdminSessionPin(cleanPin);
+          store.settings.adminPassword = cleanPin;
           store.isAdmin = true;
           store.currentUserId = null;
-          store.adminToken = serverToken;
-          if (serverToken) {
-            sessionStorage.setItem('adminToken', serverToken);
-            localStorage.setItem('adminToken', serverToken);
-          }
+          store.currentUserEmail = null;
+
+          // Opsional: minta token HMAC Vercel /api/verify-admin untuk fitur AI Generator
+          try {
+            const res = await fetch('/api/verify-admin', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin: cleanPin })
+            });
+            if (res.ok) {
+              const tokData = await res.json().catch(() => ({}));
+              if (tokData.ok && tokData.adminToken) {
+                store.adminToken = tokData.adminToken;
+                sessionStorage.setItem('adminToken', tokData.adminToken);
+                localStorage.setItem('adminToken', tokData.adminToken);
+              }
+            }
+          } catch (apiErr) {}
+
           saveSessionState();
           e.target.reset();
           await refreshAllFromSupabase(false);
@@ -4336,24 +4653,37 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           return;
         }
 
-        // 2. Login Peserta langsung ke tabel Supabase `peserta`
+        // 2. Login Peserta: ambil HANYA 1 baris profil yang cocok (JANGAN tarik seluruh tabel peserta!)
         if (!db) {
           showGlobalOfflineOverlay(true);
           return;
         }
 
-        const { data: rows, error } = await db
-          .from('peserta')
-          .select('*');
-
-        if (error) throw error;
-
         const normInputWa = normalizeWa(identifier);
-        let foundRow = (rows || []).find(r => {
-          const emailMatch = String(r.email || '').trim().toLowerCase() === identifier;
-          const waMatch = normInputWa && normalizeWa(r.no_wa) === normInputWa;
-          return (emailMatch || waMatch) && String(r.password || '') === password;
-        });
+        let candidateRow = null;
+
+        if (identifier.includes('@')) {
+          candidateRow = await fetchSinglePesertaProfile(identifier, null);
+        } else {
+          const waCandidates = Array.from(new Set([
+            identifier,
+            normInputWa,
+            normInputWa.startsWith('62') ? '0' + normInputWa.slice(2) : ''
+          ].filter(Boolean)));
+          if (waCandidates.length > 0) {
+            const { data: waRows, error: waErr } = await db
+              .from('peserta')
+              .select('*')
+              .in('no_wa', waCandidates)
+              .limit(1);
+            if (waErr) throw waErr;
+            if (Array.isArray(waRows) && waRows.length > 0) {
+              candidateRow = waRows[0];
+            }
+          }
+        }
+
+        let foundRow = (candidateRow && String(candidateRow.password || '') === password) ? candidateRow : null;
 
         // Sinkronisasi & fallback verifikasi via Supabase Auth (Email + Password)
         if (db.auth && identifier.includes('@')) {
@@ -4363,7 +4693,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
               password
             });
             if (!authSignInErr && authSignIn?.user && !foundRow) {
-              const byEmail = (rows || []).find(r => String(r.email || '').trim().toLowerCase() === identifier);
+              const byEmail = candidateRow || await fetchSinglePesertaProfile(identifier, null);
               if (byEmail) {
                 foundRow = byEmail;
                 // Sinkronkan kolom password di public.peserta agar konsisten
@@ -4381,7 +4711,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
 
         const mapped = mapUserRow(foundRow);
+        store.users = [mapped];
         store.currentUserId = mapped.id;
+        store.currentUserEmail = mapped.email;
         store.isAdmin = false;
         saveSessionState();
         e.target.reset();
@@ -4591,8 +4923,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     function togglePesertaSidebar(open) {
       const sb = document.getElementById('peserta-sidebar');
       const bd = document.getElementById('peserta-sidebar-backdrop');
-      sb.classList.toggle('-translate-x-full', !open);
-      bd.classList.toggle('hidden', !open);
+      if (sb) sb.classList.toggle('-translate-x-full', !open);
+      if (bd) bd.classList.toggle('hidden', !open);
+      setBodyScrollLock(open);
     }
 
     function switchPesertaSection(sec) {
@@ -4921,6 +5254,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         await releaseExamSessionLock(activeUser.id);
       }
       store.currentUserId = null;
+      store.currentUserEmail = null;
+      store.users = [];
+      store.tokens = [];
+      store.questions = [];
+      store.history = [];
       appState.currentUser = null;
       saveSessionState();
       if (db && db.auth) {
@@ -4967,6 +5305,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const unlockedReadySkdPkgs = readySkdPkgs.filter(p => unlockedList.includes(p.id));
       const unlockedSkdCount = unlockedReadySkdPkgs.length;
       const miniQCount = miniPkg ? store.questions.filter(q => q.pkgId === miniPkg.id).length : 0;
+      const miniQLabel = miniPkg ? (miniQCount > 0 ? `${miniQCount} / ${miniPkg.totalTarget} Soal` : `${miniPkg.totalTarget} Soal`) : '';
       const miniCompleted = miniPkg ? hasUserCompletedPackage(user.id, miniPkg.id) : false;
 
       const miniCardHtml = miniPkg ? `
@@ -4979,7 +5318,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 </span>
                 ${!miniPkg.comingSoon && miniCompleted ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8FAFC] text-[#0F172A] border border-slate-200">Sudah Dikerjakan</span>` : ''}
               </div>
-              <span class="text-xs font-semibold text-slate-400">${miniQCount} / ${miniPkg.totalTarget} Soal</span>
+              <span class="text-xs font-semibold text-slate-400">${miniQLabel}</span>
             </div>
             <h4 class="text-base font-extrabold text-[#0F172A] mt-3">${escapeHtml(miniPkg.name || 'Mini TO Diagnostik Gratis')}</h4>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -5009,12 +5348,13 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           </div>
           ${unlockedReadySkdPkgs.map(pkg => {
             const qCount = store.questions.filter(q => q.pkgId === pkg.id).length;
+            const qLabel = qCount > 0 ? `${qCount} / ${pkg.totalTarget} Soal` : `${pkg.totalTarget} Soal`;
             const isCompleted = hasUserCompletedPackage(user.id, pkg.id);
             return `
               <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(pkg.name)}</div>
-                  <div class="text-[10px] text-slate-500">${qCount} / ${pkg.totalTarget} Soal • ${pkg.durationMin} Menit${isCompleted ? ' • Selesai' : ''}</div>
+                  <div class="text-[10px] text-slate-500">${qLabel} • ${pkg.durationMin} Menit${isCompleted ? ' • Selesai' : ''}</div>
                 </div>
                 <button type="button" onclick="prepareExamSession('${escapeHtml(pkg.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition ${isCompleted ? 'bg-[#0F172A] text-white hover:bg-slate-800' : 'bg-[#F43F5E] text-white hover:bg-[#E11D48]'}">
                   ${isCompleted ? '<i data-lucide="rotate-ccw" class="w-3 h-3 text-[#F43F5E]"></i><span>Kerjakan Ulang</span>' : '<span>Kerjakan Sekarang</span><i data-lucide="arrow-right" class="w-3 h-3"></i>'}
@@ -5079,6 +5419,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 const isPkgOpen = !pkg.comingSoon && unlockedList.includes(pkg.id);
                 const isPkgCompleted = isPkgOpen && hasUserCompletedPackage(user.id, pkg.id);
                 const qTotal = store.questions.filter(q => q.pkgId === pkg.id).length;
+                const qTotalLabel = qTotal > 0 ? `${qTotal} / ${pkg.totalTarget} Soal` : `${pkg.totalTarget} Soal`;
                 const safePkgLabel = escapeHtml(`Paket Satuan: ${pkg.name}`).replace(/'/g, '&#39;');
                 return `
                   <div class="p-3 rounded-xl bg-white border ${pkg.comingSoon ? 'border-slate-200 opacity-75' : (isPkgOpen ? 'border-[#FECDD3]' : 'border-slate-200')} flex items-center justify-between gap-2">
@@ -5088,7 +5429,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                         ${pkg.comingSoon ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">Coming Soon</span>` : ''}
                         ${isPkgOpen ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">Aktif</span>` : ''}
                       </div>
-                      <div class="text-[10px] text-slate-500">${qTotal} / ${pkg.totalTarget} Soal • ${pkg.durationMin} Menit${isPkgCompleted ? ' • Sudah Dikerjakan' : ''}</div>
+                      <div class="text-[10px] text-slate-500">${qTotalLabel} • ${pkg.durationMin} Menit${isPkgCompleted ? ' • Sudah Dikerjakan' : ''}</div>
                     </div>
                     ${pkg.comingSoon
                       ? `<button type="button" disabled class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed shrink-0">Coming Soon</button>`
@@ -5385,108 +5726,76 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       setButtonLoading(btn, true, 'Mengaktifkan...', false);
 
       try {
-        const { data: tokRows, error: findErr } = await db
-          .from('tokens')
-          .select('*')
-          .or(`kode_token.eq.${code},code.eq.${code}`)
-          .limit(1);
+        // 1. Klaim token aman di sisi server via RPC PostgreSQL (tanpa mengunduh tabel tokens di browser)
+        const { data: rpcData, error: rpcErr } = await db.rpc('klaim_token_peserta', {
+          p_kode_token: code,
+          p_email: user.email
+        });
 
-        if (findErr) throw findErr;
-        if (!tokRows || tokRows.length === 0) {
-          showToast('Kode token tidak ditemukan di database.');
+        if (rpcErr) throw rpcErr;
+
+        const rpcResult = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+        const isRpcOk = Boolean(
+          rpcResult === true ||
+          (rpcResult && typeof rpcResult === 'object' && (rpcResult.ok === true || rpcResult.success === true))
+        );
+
+        if (!isRpcOk) {
+          const errMsg = (rpcResult && typeof rpcResult === 'object' && (rpcResult.error || rpcResult.message || rpcResult.pesan))
+            || 'Kode token tidak valid atau sudah pernah digunakan.';
+          showToast(String(errMsg));
           return;
         }
 
-        const rawTok = tokRows[0];
-        const mappedTok = mapTokenRow(rawTok);
-        if (mappedTok.isUsed || mappedTok.status === 'Terpakai') {
-          showToast('Kode token ini sudah pernah digunakan.');
-          return;
-        }
+        // 2. Muat ulang HANYA 1 baris profil peserta yang sedang login (.eq('email', user.email).maybeSingle())
+        const freshRow = await fetchSinglePesertaProfile(user.email, user.id);
+        const updatedUser = freshRow ? mapUserRow(freshRow) : { ...user };
 
-        // 1. Ambil daftar seri paket TO yang terhubung dengan token ini (satuan / bundling / semua seri)
-        const packageIdsToSave = resolveTokenPackageIds(mappedTok, user);
-        if (packageIdsToSave.length === 0) {
-          showToast('Tidak ditemukan seri paket TO yang terhubung dengan token ini.');
-          return;
-        }
-
-        // 2. Ambil paket_terbuka terbaru dari public.peserta agar tidak menimpa seri yang sudah terbuka sebelumnya
-        const { data: freshPesertaRow } = await db
-          .from('peserta')
-          .select('paket_terbuka')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        const existingDbPaket = parsePaketTerbukaArray(freshPesertaRow?.paket_terbuka);
-        const existingLocalPaket = parsePaketTerbukaArray(user.paket_terbuka);
+        // 3. Petakan data.paket_terbuka & data.target_paket ('ALL' / 'bundling' -> buka seluruh seri TO tersedia)
+        const expandedFromRpc = expandPaketTerbukaEntries(
+          rpcResult?.paket_terbuka,
+          rpcResult?.target_paket,
+          rpcResult?.package_ids,
+          rpcResult?.package_id,
+          rpcResult?.paket
+        );
         const mergedPaketTerbuka = Array.from(new Set([
-          ...existingDbPaket,
-          ...existingLocalPaket,
-          ...packageIdsToSave
+          ...expandPaketTerbukaEntries(updatedUser.paket_terbuka, user.paket_terbuka),
+          ...expandedFromRpc
         ]));
 
-        // 3. Tandai token sudah dipakai pada tabel tokens
-        const { error: updTokErr } = await db
-          .from('tokens')
-          .update({
-            status: 'Terpakai',
-            status_token: 'terpakai',
-            is_used: true,
-            used_at: new Date().toISOString(),
-            pemilik_nama: user.nama,
-            pemilik_wa: user.wa,
-            pemilik_email: user.email,
-            user_email: user.email,
-            package_id: packageIdsToSave.join(',')
-          })
-          .eq('kode_token', rawTok.kode_token || code);
+        updatedUser.activeToken = code;
+        updatedUser.paket_terbuka = mergedPaketTerbuka;
 
-        if (updTokErr) throw updTokErr;
-
-        // 4. Simpan paket_terbuka (array JSON tanpa duplikat) & token_aktif permanen ke public.peserta
-        const { error: updUserErr } = await db
-          .from('peserta')
-          .update({
-            token_aktif: code,
-            paket_terbuka: mergedPaketTerbuka
-          })
-          .eq('id', user.id);
-
-        if (updUserErr) throw updUserErr;
-
-        // 5. Perbarui langsung currentUser di store, appState, dan localStorage tanpa refresh/login ulang
-        user.activeToken = code;
-        user.paket_terbuka = mergedPaketTerbuka;
-        saveCachedUserPaketTerbuka(user.id, mergedPaketTerbuka);
+        // 4. Perbarui langsung store, appState.currentUser, dan localStorage tanpa refresh/login ulang
+        store.users = [updatedUser];
+        store.currentUserId = updatedUser.id;
+        store.currentUserEmail = updatedUser.email;
+        saveSessionState();
+        saveCachedUserPaketTerbuka(updatedUser.id, mergedPaketTerbuka);
         syncCurrentUserState();
-
-        const tokIdx = store.tokens.findIndex(t => t.code === (rawTok.kode_token || code));
-        if (tokIdx >= 0) {
-          store.tokens[tokIdx] = {
-            ...store.tokens[tokIdx],
-            status: 'Terpakai',
-            isUsed: true,
-            userName: user.nama,
-            userWa: user.wa,
-            userEmail: user.email,
-            packageIds: packageIdsToSave
-          };
-        }
 
         e.target.reset();
         renderDashboardPeserta();
 
-        const unlockedNames = packageIdsToSave
-          .map(pid => store.packages.find(p => p.id === pid)?.name || pid)
-          .join(', ');
-        showToast(`Token berhasil diaktifkan! Akses terbuka: ${unlockedNames}.`);
+        const serverMsg = (rpcResult && typeof rpcResult === 'object' && (rpcResult.message || rpcResult.pesan))
+          ? String(rpcResult.message || rpcResult.pesan)
+          : (typeof rpcResult === 'string' && rpcResult.trim() ? rpcResult.trim() : '');
 
-        // Sinkronkan data lain di latar belakang
-        refreshAllFromSupabase(false);
+        if (serverMsg) {
+          showToast(serverMsg);
+        } else {
+          const unlockedNames = mergedPaketTerbuka
+            .map(pid => store.packages.find(p => p.id === pid)?.name || pid)
+            .join(', ');
+          showToast(unlockedNames
+            ? `Token berhasil diaktifkan! Akses terbuka: ${unlockedNames}.`
+            : 'Token berhasil diaktifkan! Paket ujian telah terbuka.'
+          );
+        }
       } catch (err) {
-        console.error('Redeem token error:', err);
-        showToast('Gagal mengaktifkan token: ' + (err.message || err));
+        console.error('Redeem token RPC error:', err);
+        showToast('Gagal mengaktifkan token: ' + (err?.message || String(err)));
       } finally {
         setButtonLoading(btn, false);
       }
@@ -5913,6 +6222,35 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       return buildOptionOrderForQuestion(q);
     }
 
+    function setExamViewMode(mode) {
+      const isReview = mode === 'review';
+      const isActive = mode === 'active';
+      examSession.viewMode = mode;
+
+      const viewEl = document.getElementById('view-exam');
+      const lockBanner = document.getElementById('exam-lock-banner');
+      const statusBar = document.getElementById('exam-status-bar');
+      const activeCtrl = document.getElementById('exam-header-active-controls');
+      const reviewCtrl = document.getElementById('exam-header-review-controls');
+      const roleLabel = document.getElementById('exam-header-role-label');
+
+      if (viewEl) {
+        viewEl.classList.toggle('exam-unselectable', isActive);
+      }
+      if (lockBanner) lockBanner.classList.toggle('hidden', !isActive);
+      if (statusBar) statusBar.classList.toggle('hidden', !isActive);
+      if (activeCtrl) activeCtrl.classList.toggle('hidden', !isActive);
+      if (reviewCtrl) reviewCtrl.classList.toggle('hidden', !isReview);
+      if (roleLabel) roleLabel.textContent = isReview ? 'Mode Pembahasan' : 'Peserta CAT CPNS';
+
+      if (!isActive) {
+        examSession.active = false;
+        clearInterval(examSession.timerInterval);
+        stopExamHeartbeat();
+        toggleExamNavDrawer(false);
+      }
+    }
+
     function mountExamWorkspaceView(pkg) {
       const user = getCurrentUser();
       if (user) {
@@ -5924,12 +6262,13 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
       document.getElementById('exam-review-workspace').classList.add('hidden');
       if (examSession.questions.length === 0) {
+        setExamViewMode('empty');
         document.getElementById('exam-empty-state').classList.remove('hidden');
         document.getElementById('exam-active-workspace').classList.add('hidden');
-        examSession.active = false;
         clearActiveExamSession();
         releaseExamSessionLock(user?.id);
       } else {
+        setExamViewMode('active');
         document.getElementById('exam-empty-state').classList.add('hidden');
         document.getElementById('exam-active-workspace').classList.remove('hidden');
         startExamTimer();
@@ -5949,7 +6288,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return false;
       }
 
-      const pkgQuestions = store.questions.filter(q => q.pkgId === saved.pkgId);
+      // Muat butir soal HANYA untuk paket yang sedang dilanjutkan (on-demand)
+      let pkgQuestions = [];
+      try {
+        pkgQuestions = await loadQuestionsForPackage(saved.pkgId);
+      } catch (qErr) {
+        console.error('Load package questions on resume error:', qErr);
+        pkgQuestions = store.questions.filter(q => q.pkgId === saved.pkgId);
+      }
       if (pkgQuestions.length === 0) {
         clearActiveExamSession(user.id);
         return false;
@@ -6013,23 +6359,13 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
       closeModal('modal-tatatertib');
 
-      // Ambil butir soal terbaru langsung dari Supabase `bank_soal`
-      if (db) {
-        try {
-          const { data } = await db
-            .from('bank_soal')
-            .select('*')
-            .eq('paket_id', examSession.pkgId)
-            .order('created_at', { ascending: true });
-          if (Array.isArray(data)) {
-            const others = store.questions.filter(q => q.pkgId !== examSession.pkgId);
-            store.questions = [...others, ...data.map(mapQuestionRow)];
-            syncAppStatePengaturan();
-          }
-        } catch (e) {}
+      // Muat butir soal HANYA untuk paket yang dipilih langsung dari Supabase `bank_soal` (on-demand)
+      let pkgQuestions = [];
+      try {
+        pkgQuestions = await loadQuestionsForPackage(examSession.pkgId);
+      } catch (e) {
+        pkgQuestions = store.questions.filter(q => q.pkgId === examSession.pkgId);
       }
-
-      const pkgQuestions = store.questions.filter(q => q.pkgId === examSession.pkgId);
 
       // Cek apakah peserta punya sesi ujian aktif yang belum disubmit untuk paket ini
       const saved = user ? loadActiveExamSession(user.id, examSession.pkgId) : null;
@@ -6099,15 +6435,27 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     function updateTimerDisplay() {
       const m = Math.max(0, Math.floor(examSession.remainingSeconds / 60));
       const s = Math.max(0, examSession.remainingSeconds % 60);
-      document.getElementById('exam-timer-display').textContent =
-        String(m).padStart(2, '0') + ' : ' + String(s).padStart(2, '0');
+      const formatted = String(m).padStart(2, '0') + ' : ' + String(s).padStart(2, '0');
+      const desktopEl = document.getElementById('exam-timer-display');
+      if (desktopEl) desktopEl.textContent = formatted;
+      const mobileEl = document.getElementById('exam-timer-mobile');
+      if (mobileEl) mobileEl.textContent = formatted;
+      const mobilePill = document.getElementById('exam-mobile-timer-pill');
+      if (mobilePill) {
+        const isLowTime = examSession.remainingSeconds <= 300;
+        mobilePill.classList.toggle('ring-2', isLowTime);
+        mobilePill.classList.toggle('ring-[#F43F5E]', isLowTime);
+        mobilePill.classList.toggle('border-[#F43F5E]', isLowTime);
+        mobilePill.classList.toggle('border-slate-800', !isLowTime);
+      }
     }
 
     function toggleExamNavDrawer(open) {
       const drawer = document.getElementById('exam-nav-drawer');
       const backdrop = document.getElementById('exam-nav-backdrop');
-      drawer.classList.toggle('translate-x-full', !open);
-      backdrop.classList.toggle('hidden', !open);
+      if (drawer) drawer.classList.toggle('translate-x-full', !open);
+      if (backdrop) backdrop.classList.toggle('hidden', !open);
+      setBodyScrollLock(open);
     }
 
     // =========================================================================
@@ -6567,6 +6915,10 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     function confirmFinishExam() {
+      if (!examSession.active || examSession.viewMode === 'review') {
+        exitReviewToDashboard();
+        return;
+      }
       if (examSession.questions.length === 0) {
         exitExamToDashboard();
         return;
@@ -6603,6 +6955,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     async function finishExamSession() {
+      if (examSession.viewMode === 'review') return;
       examSession.active = false;
       clearInterval(examSession.timerInterval);
       stopExamHeartbeat();
@@ -6717,9 +7070,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
     function renderReviewList(questionsList, reviewPayload, titleText) {
       document.getElementById('review-header-title').textContent = titleText || 'Pembahasan Lengkap Butir Soal';
+      const summaryEl = document.getElementById('review-summary-badges');
       const letters = OPTION_LETTERS;
 
       if (!questionsList || questionsList.length === 0) {
+        if (summaryEl) summaryEl.innerHTML = '';
         document.getElementById('exam-review-list').innerHTML = `
           <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
             Butir soal untuk paket ini tidak ditemukan di bank soal.
@@ -6731,13 +7086,26 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const byIdMap = (reviewPayload && reviewPayload.byQuestionId) ? reviewPayload.byQuestionId : null;
       const optPermMap = (reviewPayload && reviewPayload.optionOrderMap) ? reviewPayload.optionOrderMap : null;
 
-      document.getElementById('exam-review-list').innerHTML = questionsList.map((q, idx) => {
+      let countCorrect = 0;
+      let countWrong = 0;
+      let countEmpty = 0;
+
+      const cardsHtml = questionsList.map((q, idx) => {
         const userAns = byIdMap
           ? (byIdMap[q.id] || null)
           : (reviewPayload ? reviewPayload[idx] : null);
         const opts = [q.opsiA, q.opsiB, q.opsiC, q.opsiD, q.opsiE];
         const w = q.tkpWeights || { A: 5, B: 4, C: 3, D: 2, E: 1 };
-        const keyInfo = q.subtes === 'TKP'
+        const isTkp = q.subtes === 'TKP';
+        const userPoinTkp = isTkp && userAns ? Number(w[userAns] || 0) : 0;
+        const isAnswerCorrect = Boolean(userAns) && (isTkp ? userPoinTkp === 5 : userAns === q.correct);
+        const isAnswerWrong = Boolean(userAns) && !isAnswerCorrect;
+
+        if (!userAns) countEmpty += 1;
+        else if (isAnswerCorrect) countCorrect += 1;
+        else countWrong += 1;
+
+        const keyInfo = isTkp
           ? `Gradasi Poin TKP: A(${w.A}) B(${w.B}) C(${w.C}) D(${w.D}) E(${w.E})`
           : `Kunci Jawaban: ${q.correct}`;
 
@@ -6751,62 +7119,129 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           }
         }
 
+        let statusPillHtml = '';
+        if (!userAns) {
+          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Tidak Dijawab (0)</span>`;
+        } else if (isTkp) {
+          const tkpCls = userPoinTkp === 5
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : (userPoinTkp >= 3 ? 'bg-[#F8FAFC] text-[#0F172A] border border-slate-200' : 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]');
+          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${tkpCls}">${userPoinTkp === 5 ? '✓ Poin Tertinggi' : 'Jawaban Anda'}: +${userPoinTkp} Poin</span>`;
+        } else if (isAnswerCorrect) {
+          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Jawaban Benar (+5)</span>`;
+        } else {
+          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">✕ Jawaban Salah (0)</span>`;
+        }
+
+        const explanationText = (q.explanation && String(q.explanation).trim())
+          ? q.explanation
+          : 'Pembahasan untuk butir soal ini belum ditambahkan oleh Admin.';
+
         return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="bg-white border ${isAnswerCorrect ? 'border-emerald-200' : (isAnswerWrong ? 'border-[#FECDD3]' : 'border-slate-200')} rounded-2xl p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#0F172A] text-white">No. ${idx + 1}</span>
                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">${escapeHtml(q.subtes)}</span>
                 ${q.isFullImage ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8FAFC] text-[#0F172A] border border-slate-200">Gambar Utuh</span>` : ''}
                 <span class="text-[11px] text-slate-400">${escapeHtml(q.topik || '')}</span>
               </div>
-              <span class="text-xs font-bold text-[#0F172A]">Jawaban Anda: ${escapeHtml(userAns || 'Kosong')}${examDispLetter ? ` (tampil sbg ${escapeHtml(examDispLetter)})` : ''} • ${escapeHtml(keyInfo)}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${statusPillHtml}
+              </div>
             </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+              <span>Jawaban Anda: <strong class="${isAnswerCorrect ? 'text-emerald-700' : (isAnswerWrong ? 'text-[#F43F5E]' : 'text-slate-600')}">${escapeHtml(userAns || 'Kosong')}</strong>${examDispLetter ? ` (tampil sbg ${escapeHtml(examDispLetter)})` : ''}</span>
+              <span class="text-[#0F172A] font-bold">${escapeHtml(keyInfo)}</span>
+            </div>
+
             ${q.prompt ? `<p class="mt-3 text-xs sm:text-sm font-semibold text-[#0F172A] leading-relaxed whitespace-pre-line">${escapeHtml(q.prompt)}</p>` : ''}
             ${q.gambarSoal ? buildQuestionImageHtml(q, `Pembahasan Soal No. ${idx + 1} • ${q.subtes}`) : ''}
+
             ${q.isFullImage ? `
-              <div class="mt-3 grid grid-cols-5 gap-2 text-center">
+              <div class="mt-3 grid grid-cols-5 gap-2 text-center select-none pointer-events-none" aria-disabled="true">
                 ${letters.map(l => {
-                  const isBest = q.subtes === 'TKP' ? Number(w[l]) === 5 : q.correct === l;
+                  const isBest = isTkp ? Number(w[l]) === 5 : q.correct === l;
                   const isChosen = userAns === l;
-                  const cls = isBest
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                    : (isChosen ? 'bg-[#FFF1F2] border-[#F43F5E] text-[#F43F5E]' : 'bg-[#F8FAFC] border-slate-200 text-slate-600');
+                  let cls = 'bg-[#F8FAFC] border border-slate-200 text-slate-500';
+                  let subLbl = isTkp ? `Poin ${w[l]}` : '-';
+                  if (isBest && isChosen) {
+                    cls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-900';
+                    subLbl = '✓ Benar';
+                  } else if (isBest) {
+                    cls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-900';
+                    subLbl = isTkp ? 'Kunci (5)' : '✓ Kunci';
+                  } else if (isChosen) {
+                    cls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
+                    subLbl = isTkp ? `Pilihan (${w[l]})` : '✕ Salah';
+                  }
                   return `
-                    <div class="p-2.5 rounded-xl border ${cls}">
+                    <div class="p-2.5 rounded-xl ${cls}">
                       <div class="text-sm font-extrabold">${l}</div>
-                      <div class="text-[10px] font-bold mt-0.5">
-                        ${isBest ? 'Kunci' : (isChosen ? 'Pilihan Anda' : (q.subtes === 'TKP' ? `Poin ${w[l]}` : '-'))}
-                      </div>
+                      <div class="text-[10px] font-bold mt-0.5">${subLbl}</div>
                     </div>
                   `;
                 }).join('')}
               </div>
             ` : `
-              <div class="mt-3 space-y-1.5 text-xs text-slate-600">
+              <div class="mt-3 space-y-2 text-xs pointer-events-none" aria-disabled="true">
                 ${letters.map((l, i) => {
-                  const isBest = q.subtes === 'TKP' ? Number(w[l]) === 5 : q.correct === l;
+                  const isBest = isTkp ? Number(w[l]) === 5 : q.correct === l;
                   const isChosen = userAns === l;
+                  let rowCls = 'bg-white border border-slate-200 text-slate-600';
+                  let badgeHtml = '';
+
+                  if (isBest && isChosen) {
+                    rowCls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-semibold';
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white shrink-0">✓ Jawaban Anda • Benar</span>`;
+                  } else if (isBest) {
+                    rowCls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-950 font-semibold';
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">${isTkp ? `✓ Kunci • Poin ${w[l]}` : '✓ Kunci Jawaban'}</span>`;
+                  } else if (isChosen) {
+                    rowCls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#9F1239] font-semibold';
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F43F5E] text-white shrink-0">${isTkp ? `Pilihan Anda • Poin ${w[l]}` : '✕ Jawaban Anda (Salah)'}</span>`;
+                  } else if (isTkp) {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-500 shrink-0">Poin ${w[l]}</span>`;
+                  }
+
                   return `
-                    <div class="p-2 rounded-lg ${isBest ? 'bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold' : (isChosen ? 'bg-[#FFF1F2] border border-[#FECDD3] font-bold text-[#F43F5E]' : '')}">
-                      <strong>${l}.</strong> ${escapeHtml(opts[i])}
-                      ${isChosen ? ` <span class="text-[#F43F5E] font-bold">(Pilihan Anda${examDispLetter ? ` • tampil sbg ${escapeHtml(examDispLetter)}` : ''})</span>` : ''}
-                      ${q.subtes === 'TKP' ? ` <span class="text-[10px] font-bold text-slate-500">[Bobot: ${w[l]}]</span>` : (isBest ? ' <span class="text-[10px] font-bold text-emerald-700">[Kunci]</span>' : '')}
+                    <div class="p-3 rounded-xl flex items-start justify-between gap-2.5 ${rowCls}">
+                      <div class="leading-relaxed">
+                        <strong class="mr-1">${l}.</strong>${escapeHtml(opts[i])}
+                        ${isChosen && examDispLetter ? ` <span class="text-[10px] opacity-80">(tampil sbg ${escapeHtml(examDispLetter)})</span>` : ''}
+                      </div>
+                      ${badgeHtml}
                     </div>
                   `;
                 }).join('')}
               </div>
             `}
+
             <div class="mt-4 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-              <strong class="text-[#F43F5E]">Pembahasan:</strong> ${escapeHtml(q.explanation)}
+              <strong class="text-[#F43F5E]">Pembahasan:</strong> ${escapeHtml(explanationText)}
             </div>
           </div>
         `;
       }).join('');
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">Total: ${questionsList.length} Soal</span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">✓ Benar / Poin 5: ${countCorrect}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]">✕ Salah / &lt;5: ${countWrong}</span>
+          ${countEmpty > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600">Kosong: ${countEmpty}</span>` : ''}
+        `;
+      }
+
+      document.getElementById('exam-review-list').innerHTML = cardsHtml;
     }
 
     function openReviewModeFromScore() {
       closeModal('modal-scorecard');
+      // Masuk Mode Pembahasan: hentikan timer & heartbeat, sembunyikan Selesai Ujian & Timer, tanpa simpan ulang nilai / kunci sesi
+      setExamViewMode('review');
+      document.getElementById('exam-empty-state').classList.add('hidden');
       document.getElementById('exam-active-workspace').classList.add('hidden');
       document.getElementById('exam-review-workspace').classList.remove('hidden');
       renderReviewList(
@@ -6817,16 +7252,29 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         },
         'Pembahasan Lengkap Butir Soal'
       );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (window.lucide) lucide.createIcons();
     }
 
-    function openHistoryReview(historyId) {
+    async function openHistoryReview(historyId) {
       const h = store.history.find(item => item.id === historyId);
       if (!h) {
         showToast('Data riwayat tidak ditemukan.');
         return;
       }
+
+      // Muat soal HANYA untuk paket riwayat yang dipilih (on-demand, bukan di halaman awal)
       let pkgQuestions = store.questions.filter(q => q.pkgId === h.pkgId);
+      if (pkgQuestions.length === 0 && db) {
+        showToast('Memuat pembahasan soal...');
+        try {
+          pkgQuestions = await loadQuestionsForPackage(h.pkgId);
+        } catch (qErr) {
+          console.error('Load review questions error:', qErr);
+          showToast('Gagal memuat pembahasan soal: ' + (qErr?.message || String(qErr)));
+          return;
+        }
+      }
       const cachedAnswers = getCachedReviewAnswers(h.id);
 
       if (cachedAnswers && Array.isArray(cachedAnswers.questionOrder) && cachedAnswers.questionOrder.length > 0) {
@@ -6841,6 +7289,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       document.getElementById('exam-package-label').textContent = h.pkgName;
 
       navigateTo('exam');
+      // Mode Pembahasan murni read-only: tidak mengaktifkan timer, heartbeat, atau active_exam_session_id
+      setExamViewMode('review');
       document.getElementById('exam-empty-state').classList.add('hidden');
       document.getElementById('exam-active-workspace').classList.add('hidden');
       document.getElementById('exam-review-workspace').classList.remove('hidden');
@@ -6848,13 +7298,28 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (window.lucide) lucide.createIcons();
     }
 
+    function exitReviewToDashboard() {
+      // Keluar dari Mode Pembahasan langsung ke Dashboard tanpa menyimpan ulang skor atau menyentuh kunci sesi ujian
+      examSession.active = false;
+      examSession.viewMode = null;
+      clearInterval(examSession.timerInterval);
+      stopExamHeartbeat();
+      closeModal('modal-offline');
+      navigateTo('dashboard');
+    }
+
     function closeScoreToDashboard() {
       closeModal('modal-scorecard');
-      exitExamToDashboard();
+      exitReviewToDashboard();
     }
 
     async function exitExamToDashboard() {
+      if (examSession.viewMode === 'review') {
+        exitReviewToDashboard();
+        return;
+      }
       examSession.active = false;
+      examSession.viewMode = null;
       clearInterval(examSession.timerInterval);
       stopExamHeartbeat();
       closeModal('modal-offline');
@@ -6870,8 +7335,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     function toggleAdminSidebar(open) {
       const sb = document.getElementById('admin-sidebar');
       const bd = document.getElementById('admin-sidebar-backdrop');
-      sb.classList.toggle('-translate-x-full', !open);
-      bd.classList.toggle('hidden', !open);
+      if (sb) sb.classList.toggle('-translate-x-full', !open);
+      if (bd) bd.classList.toggle('hidden', !open);
+      setBodyScrollLock(open);
     }
 
     function switchAdminMenu(menu) {
@@ -6903,6 +7369,13 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     function logoutAdmin() {
       store.isAdmin = false;
       store.adminToken = null;
+      store.users = [];
+      store.tokens = [];
+      store.questions = [];
+      store.history = [];
+      store.settings.adminPassword = '';
+      store.settings.geminiApiKey = '';
+      clearAdminSessionPin();
       sessionStorage.removeItem('adminToken');
       localStorage.removeItem('adminToken');
       saveSessionState();
@@ -8669,16 +9142,9 @@ Keluarkan HANYA JSON valid dengan format persis:
         btn.innerHTML = `<span class="btn-spinner btn-spinner-dark"></span><span>Menyinkronkan...</span>`;
       }
       try {
-        const [userRes, histRes] = await Promise.all([
-          db.from('peserta').select('*').order('created_at', { ascending: false }),
-          db.from('riwayat_ujian').select('*').order('created_at', { ascending: true })
-        ]);
-        if (userRes.error) throw userRes.error;
-        if (Array.isArray(userRes.data)) {
-          store.users = userRes.data.map(mapUserRow);
-        }
-        if (!histRes.error && Array.isArray(histRes.data)) {
-          store.history = histRes.data.map(mapHistoryRow);
+        const rpcRes = await loadAdminAllDataViaRpc();
+        if (!rpcRes || rpcRes.ok !== true) {
+          throw new Error(rpcRes?.error || 'Sesi PIN Admin tidak valid. Silakan login ulang.');
         }
         renderAdminWorkspace();
         showToast(`Database Pengguna berhasil disinkronkan (${store.users.length} peserta dari Supabase).`);
@@ -9067,23 +9533,29 @@ Keluarkan HANYA JSON valid dengan format persis:
     async function confirmDeleteUser() {
       if (!pendingDeleteUserId || !db) return;
       const targetId = pendingDeleteUserId;
+      const targetUser = store.users.find(u => u.id === targetId);
       try {
-        await db.from('riwayat_ujian').delete().eq('peserta_id', targetId);
-        const { error } = await db.from('peserta').delete().eq('id', targetId);
-        if (error) throw error;
+        await callAdminKelolaData(
+          ['hapus_peserta', 'delete_peserta'],
+          {
+            id: targetId,
+            peserta_id: targetId,
+            email: targetUser?.email || ''
+          }
+        );
 
-        store.users = store.users.filter(u => u.id !== targetId);
-        store.history = store.history.filter(h => h.userId !== targetId);
         if (store.currentUserId === targetId) {
           store.currentUserId = null;
+          store.currentUserEmail = null;
           saveSessionState();
         }
         pendingDeleteUserId = null;
         closeModal('modal-delete-user');
+        await loadAdminAllDataViaRpc();
         renderAdminWorkspace();
-        showToast('Pengguna & riwayat ujian berhasil dihapus dari Supabase.');
+        showToast('Pengguna & riwayat ujian berhasil dihapus melalui RPC Admin.');
       } catch (err) {
-        console.error('Delete user error:', err);
+        console.error('Delete user RPC error:', err);
         showToast('Gagal menghapus pengguna: ' + (err.message || err));
       }
     }
@@ -9138,13 +9610,42 @@ Keluarkan HANYA JSON valid dengan format persis:
             }">${escapeHtml(t.status)}</span>
           </td>
           <td class="py-3.5 px-4 text-right">
-            <button type="button" onclick="sendTokenWhatsapp('${escapeHtml(t.code)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
-              <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
-              <span>Kirim WA</span>
-            </button>
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <button type="button" onclick="sendTokenWhatsapp('${escapeHtml(t.code)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
+                <span>Kirim WA</span>
+              </button>
+              <button type="button" onclick="deleteAdminToken('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition" title="Hapus token">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                <span>Hapus</span>
+              </button>
+            </div>
           </td>
         </tr>
       `).join('');
+    }
+
+    async function deleteAdminToken(code) {
+      if (!db || !code) return;
+      const tok = store.tokens.find(t => t.code === code);
+      if (!window.confirm(`Hapus token ${code} secara permanen dari Supabase?`)) return;
+
+      try {
+        await callAdminKelolaData(
+          ['hapus_token', 'delete_token'],
+          {
+            id: tok?.id || null,
+            kode_token: code,
+            code: code
+          }
+        );
+        await loadAdminAllDataViaRpc();
+        renderAdminWorkspace();
+        showToast(`Token ${code} berhasil dihapus.`);
+      } catch (err) {
+        console.error('Delete token RPC error:', err);
+        showToast('Gagal menghapus token: ' + (err?.message || String(err)));
+      }
     }
 
     async function handleIssueToken(e) {
@@ -9189,6 +9690,7 @@ Keluarkan HANYA JSON valid dengan format persis:
         kode_token: code,
         code: code,
         token_code: code,
+        peserta_id: user.id,
         pemilik_nama: user.nama,
         pemilik_wa: user.wa,
         pemilik_email: user.email,
@@ -9197,32 +9699,25 @@ Keluarkan HANYA JSON valid dengan format persis:
         package_id: packageIdStr,
         package_type: isBundle ? 'bundle' : 'satuan',
         jenis_paket: `${isBundle ? 'BUNDLE' : 'SATUAN'} | ${nominal} | ${note}`,
+        nominal: nominal,
+        catatan: note,
         status: 'Aktif',
         status_token: 'aktif',
         is_used: false
       };
 
       try {
-        const { data: inserted, error } = await db
-          .from('tokens')
-          .insert([payload])
-          .select()
-          .single();
+        await callAdminKelolaData(
+          ['buat_token', 'tambah_token', 'insert_token', 'create_token'],
+          payload
+        );
 
-        if (error) throw error;
-
-        await db
-          .from('peserta')
-          .update({ token_aktif: code })
-          .eq('id', user.id);
-
-        user.activeToken = code;
-        store.tokens.unshift(mapTokenRow(inserted || payload));
         document.getElementById('tok-note').value = '';
+        await loadAdminAllDataViaRpc();
         renderAdminWorkspace();
-        showToast(`Token ${code} tersimpan di Supabase untuk ${user.nama}.`);
+        showToast(`Token ${code} berhasil diterbitkan untuk ${user.nama}.`);
       } catch (err) {
-        console.error('Issue token error:', err);
+        console.error('Issue token RPC error:', err);
         showToast('Gagal menerbitkan token: ' + (err.message || err));
       }
     }
@@ -9439,13 +9934,6 @@ Keluarkan HANYA JSON valid dengan format persis:
         packageIds: []
       };
 
-      // Baca baris eksisting id=1 agar pin_admin, wa_admin, & template_wa tidak pernah tertimpa
-      const { data: existingSys } = await db
-        .from('pengaturan_sistem')
-        .select('*')
-        .eq('id', 1)
-        .maybeSingle();
-
       const sysPayload = {
         id: 1,
         harga_normal_satuan: priceSatuan,
@@ -9453,27 +9941,32 @@ Keluarkan HANYA JSON valid dengan format persis:
         harga_normal_bundle: Number(primary.priceNormal || 0),
         harga_diskon_bundle: Number(primary.priceDiscount || 0),
         paket_bundling: Array.isArray(primary.packageIds) ? primary.packageIds : [],
-        pin_admin: existingSys?.pin_admin || store.settings.adminPassword || 'admin123',
-        wa_admin: existingSys?.wa_admin || normalizeWa(store.settings.waAdmin || ''),
-        template_wa: existingSys?.template_wa ?? (store.settings.waTemplate || ''),
+        pin_admin: store.settings.adminPassword || getAdminSessionPin() || 'admin123',
+        wa_admin: normalizeWa(store.settings.waAdmin || ''),
+        template_wa: store.settings.waTemplate || DEFAULT_WA_TOKEN_TEMPLATE,
+        bundles_json: cleanList,
+        bundle_name: primary.name,
         updated_at: new Date().toISOString()
       };
 
-      const { error: sysErr } = await db
-        .from('pengaturan_sistem')
-        .upsert(sysPayload, { onConflict: 'id' });
-      if (sysErr) throw sysErr;
+      await callAdminKelolaData(
+        ['simpan_pengaturan', 'update_pengaturan', 'ubah_pengaturan'],
+        sysPayload
+      );
 
       const effectiveSatuan = (discountSatuan > 0 && discountSatuan < priceSatuan) ? discountSatuan : priceSatuan;
       const effectiveBundle = getEffectivePriceForBundle(primary);
 
-      const { error: kvErr } = await db.from('settings').upsert([
-        { key: 'BUNDLES_JSON', value: JSON.stringify(cleanList) },
-        { key: 'BUNDLE_NAME', value: primary.name },
-        { key: 'HARGA_SATUAN', value: String(effectiveSatuan) },
-        { key: 'HARGA_BUNDLE', value: String(effectiveBundle) }
-      ], { onConflict: 'key' });
-      if (kvErr) throw kvErr;
+      try {
+        await db.from('settings').upsert([
+          { key: 'BUNDLES_JSON', value: JSON.stringify(cleanList) },
+          { key: 'BUNDLE_NAME', value: primary.name },
+          { key: 'HARGA_SATUAN', value: String(effectiveSatuan) },
+          { key: 'HARGA_BUNDLE', value: String(effectiveBundle) }
+        ], { onConflict: 'key' });
+      } catch (kvErr) {
+        console.warn('Sync settings KV notice:', kvErr);
+      }
 
       store.settings.priceSatuan = priceSatuan;
       store.settings.discountSatuan = discountSatuan;
@@ -9483,6 +9976,7 @@ Keluarkan HANYA JSON valid dengan format persis:
       store.settings.discountBundle = Number(primary.priceDiscount || 0);
       store.settings.bundlePackages = Array.isArray(primary.packageIds) ? primary.packageIds : [];
       syncAppStatePengaturan();
+      await loadAdminAllDataViaRpc();
     }
 
     async function savePricingAndBundles() {
@@ -9676,57 +10170,51 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
 
       try {
-        // 1. Ambil baris eksisting id = 1 agar kolom harga & paket_bundling tidak pernah tertimpa
-        const { data: existingSys } = await db
-          .from('pengaturan_sistem')
-          .select('*')
-          .eq('id', 1)
-          .maybeSingle();
-
         const sysPayload = {
           id: 1,
-          harga_normal_satuan: existingSys?.harga_normal_satuan ?? Number(store.settings.priceSatuan || 0),
-          harga_diskon_satuan: existingSys?.harga_diskon_satuan ?? Number(store.settings.discountSatuan || 0),
-          harga_normal_bundle: existingSys?.harga_normal_bundle ?? Number(store.settings.priceBundle || 0),
-          harga_diskon_bundle: existingSys?.harga_diskon_bundle ?? Number(store.settings.discountBundle || 0),
-          paket_bundling: Array.isArray(existingSys?.paket_bundling)
-            ? existingSys.paket_bundling
-            : (Array.isArray(store.settings.bundlePackages) ? store.settings.bundlePackages : []),
-          template_wa: existingSys?.template_wa ?? (store.settings.waTemplate || ''),
+          harga_normal_satuan: Number(store.settings.priceSatuan || 0),
+          harga_diskon_satuan: Number(store.settings.discountSatuan || 0),
+          harga_normal_bundle: Number(store.settings.priceBundle || 0),
+          harga_diskon_bundle: Number(store.settings.discountBundle || 0),
+          paket_bundling: Array.isArray(store.settings.bundlePackages) ? store.settings.bundlePackages : [],
+          template_wa: store.settings.waTemplate || DEFAULT_WA_TOKEN_TEMPLATE,
           pin_admin: adminPassword,
           wa_admin: waAdmin,
           updated_at: new Date().toISOString()
         };
 
-        const { error: sysErr } = await db
-          .from('pengaturan_sistem')
-          .upsert(sysPayload, { onConflict: 'id' });
+        await callAdminKelolaData(
+          ['simpan_pengaturan', 'update_pengaturan', 'ubah_pengaturan'],
+          sysPayload
+        );
 
-        if (sysErr) throw sysErr;
+        // Perbarui PIN sesi di sessionStorage segera setelah perubahan PIN berhasil
+        setAdminSessionPin(adminPassword);
 
-        // 2. Sinkronkan juga ke tabel `settings` (cadangan kompatibilitas)
-        const { error: kvErr } = await db
-          .from('settings')
-          .upsert([
+        // Sinkronisasi tambahan non-fatal (untuk kompatibilitas key-value settings & app_settings)
+        try {
+          await db.from('settings').upsert([
             { key: 'PIN_ADMIN', value: adminPassword },
             { key: 'WA_ADMIN', value: waAdmin }
           ], { onConflict: 'key' });
-        if (kvErr) console.warn('Sync settings key-value notice:', kvErr);
-
-        // 3. Sinkronkan ke app_settings (non-fatal jika tidak ada)
-        const { error: appSetErr } = await db
-          .from('app_settings')
-          .upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
-        if (appSetErr) console.warn('Sync app_settings notice:', appSetErr);
+        } catch (kvErr) {
+          console.warn('Sync settings key-value notice:', kvErr);
+        }
+        try {
+          await db.from('app_settings').upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
+        } catch (appSetErr) {
+          console.warn('Sync app_settings notice:', appSetErr);
+        }
 
         store.settings.adminPassword = adminPassword;
         store.settings.waAdmin = waAdmin;
         syncAppStatePengaturan();
+        await loadAdminAllDataViaRpc(adminPassword);
 
         document.getElementById('set-wa-admin').value = waAdmin;
         updateAdminWaSettingsHint();
 
-        const okMsg = `Berhasil disimpan ke public.pengaturan_sistem! PIN Admin diperbarui dan Nomor WA Admin aktif: ${waAdmin}.`;
+        const okMsg = `Berhasil disimpan melalui RPC Admin! PIN Admin diperbarui dan Nomor WA Admin aktif: ${waAdmin}.`;
         showSettingsSaveAlert('success', okMsg);
         showToast(okMsg);
       } catch (err) {
@@ -9809,25 +10297,35 @@ Keluarkan HANYA JSON valid dengan format persis:
       if (btnQuick) btnQuick.disabled = true;
 
       try {
-        // 1. Upsert lengkap baris id = 1 pada tabel `public.pengaturan_sistem` termasuk pin_admin & wa_admin
-        const { error: sysErr } = await db
-          .from('pengaturan_sistem')
-          .upsert({
-            id: 1,
-            harga_normal_satuan: priceSatuan,
-            harga_diskon_satuan: discountSatuan,
-            harga_normal_bundle: priceBundle,
-            harga_diskon_bundle: discountBundle,
-            paket_bundling: checkedPkgs,
-            pin_admin: adminPassword,
-            wa_admin: waAdmin,
-            template_wa: waTemplate,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'id' });
+        // 1. Simpan perubahan pengaturan melalui RPC server-side `admin_kelola_data`
+        const sysPayload = {
+          id: 1,
+          harga_normal_satuan: priceSatuan,
+          harga_diskon_satuan: discountSatuan,
+          harga_normal_bundle: priceBundle,
+          harga_diskon_bundle: discountBundle,
+          paket_bundling: checkedPkgs,
+          pin_admin: adminPassword,
+          wa_admin: waAdmin,
+          template_wa: waTemplate,
+          template_wa_reset_sandi: waResetTemplate,
+          template_wa_pembelian: waOrderTemplate,
+          bundles_json: bundlesList,
+          bundle_name: bundleName,
+          gemini_model: geminiModel,
+          gemini_api_key: geminiApiKey || undefined,
+          updated_at: new Date().toISOString()
+        };
 
-        if (sysErr) throw sysErr;
+        await callAdminKelolaData(
+          ['simpan_pengaturan', 'update_pengaturan', 'ubah_pengaturan'],
+          sysPayload
+        );
 
-        // 2. Simpan pengaturan tambahan & cadangan ke tabel key-value `settings`
+        // Perbarui PIN sesi admin di sessionStorage agar pemanggilan RPC berikutnya tetap valid
+        setAdminSessionPin(adminPassword);
+
+        // 2. Sinkronisasi tambahan non-fatal ke tabel key-value `settings` & `app_settings`
         const effectiveSatuan = (discountSatuan > 0 && discountSatuan < priceSatuan) ? discountSatuan : priceSatuan;
         const effectiveBundle = getEffectivePriceForBundle(primaryBundle);
         const kvUpdates = [
@@ -9844,17 +10342,16 @@ Keluarkan HANYA JSON valid dengan format persis:
         if (geminiApiKey) {
           kvUpdates.push({ key: 'GEMINI_API_KEY', value: geminiApiKey });
         }
-        const { error: kvErr } = await db
-          .from('settings')
-          .upsert(kvUpdates, { onConflict: 'key' });
-
-        if (kvErr) throw kvErr;
-
-        // 3. Sinkronisasi nomor WA ke app_settings (kompatibilitas proyek lama)
-        const { error: appSetErr } = await db
-          .from('app_settings')
-          .upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
-        if (appSetErr) console.warn('Sync app_settings notice:', appSetErr);
+        try {
+          await db.from('settings').upsert(kvUpdates, { onConflict: 'key' });
+        } catch (kvErr) {
+          console.warn('Sync settings KV notice:', kvErr);
+        }
+        try {
+          await db.from('app_settings').upsert({ id: 1, admin_whatsapp: waAdmin }, { onConflict: 'id' });
+        } catch (appSetErr) {
+          console.warn('Sync app_settings notice:', appSetErr);
+        }
 
         store.settings = {
           ...store.settings,
@@ -9874,6 +10371,7 @@ Keluarkan HANYA JSON valid dengan format persis:
           waResetTemplate
         };
         syncAppStatePengaturan();
+        await loadAdminAllDataViaRpc(adminPassword);
 
         document.getElementById('set-wa-admin').value = waAdmin;
         updateSatuanPricePreview();
@@ -9885,7 +10383,7 @@ Keluarkan HANYA JSON valid dengan format persis:
           renderDashboardPeserta();
         }
 
-        const okMsg = `Seluruh pengaturan sistem berhasil disimpan ke Supabase! (PIN Admin diperbarui • WA Admin: ${waAdmin})`;
+        const okMsg = `Seluruh pengaturan sistem berhasil disimpan melalui RPC Admin! (PIN Admin diperbarui • WA Admin: ${waAdmin})`;
         showSettingsSaveAlert('success', okMsg);
         showToast(okMsg);
       } catch (err) {

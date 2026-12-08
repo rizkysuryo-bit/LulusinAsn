@@ -2894,12 +2894,34 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       },
       landing: { ...DEFAULT_LANDING_CONFIG },
       bank_soal: [],
+      bankSoalSummary: [],
       tokens: [],
       adminSoalLoaded: false,
       adminSoalCount: 0,
       currentUser: null
     };
     window.appState = appState;
+
+    function rebuildBankSoalSummaryFromQuestions() {
+      const list = Array.isArray(store.questions) ? store.questions : [];
+      const counts = new Map();
+      list.forEach(q => {
+        const pid = String(q.pkgId ?? q.paket_id ?? '').trim();
+        const sub = normalizeSubtes(q);
+        if (!pid || !sub) return;
+        const mapKey = `${pid}|||${sub}`;
+        counts.set(mapKey, (counts.get(mapKey) || 0) + 1);
+      });
+      const summary = [];
+      counts.forEach((jumlah, mapKey) => {
+        const [paket_id, subtes] = mapKey.split('|||');
+        summary.push({ paket_id, subtes, jumlah });
+      });
+      appState.bank_soal = list;
+      appState.bankSoalSummary = summary;
+      appState.adminSoalCount = list.length;
+      return summary;
+    }
 
     let activeAdminMenu = 'overview';
     let adminBankPage = 1;
@@ -3158,6 +3180,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       appState.landing = { ...DEFAULT_LANDING_CONFIG, ...(store.settings.landingConfig || {}) };
       appState.bank_soal = store.questions;
       appState.tokens = store.tokens;
+      if (appState.adminSoalLoaded) {
+        rebuildBankSoalSummaryFromQuestions();
+      }
       syncCurrentUserState();
       saveLocalSettingsCache();
     }
@@ -3715,14 +3740,23 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         appState.tokens = [];
       }
       if (Array.isArray(rawHistory)) store.history = rawHistory.map(mapHistoryRow);
+      if (Array.isArray(rpcData.bank_soal_summary)) {
+        appState.bankSoalSummary = rpcData.bank_soal_summary.map(row => ({
+          paket_id: String(row.paket_id ?? row.pkgId ?? '').trim(),
+          subtes: normalizeSubtes(row),
+          jumlah: Number(row.jumlah ?? row.count ?? 0) || 0
+        }));
+      }
       if (rpcData.bank_soal_count !== undefined && rpcData.bank_soal_count !== null && !isNaN(Number(rpcData.bank_soal_count))) {
         appState.adminSoalCount = Number(rpcData.bank_soal_count);
+      } else if (!appState.adminSoalLoaded && Array.isArray(appState.bankSoalSummary) && appState.bankSoalSummary.length > 0) {
+        appState.adminSoalCount = appState.bankSoalSummary.reduce((acc, r) => acc + Number(r.jumlah || 0), 0);
       }
       if (Array.isArray(rawQuestions)) {
         store.questions = rawQuestions.map(mapQuestionRow);
         appState.bank_soal = store.questions;
         appState.adminSoalLoaded = true;
-        appState.adminSoalCount = store.questions.length;
+        rebuildBankSoalSummaryFromQuestions();
       }
 
       const sysObj = Array.isArray(rawSys) ? rawSys[0] : rawSys;
@@ -7620,8 +7654,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       document.getElementById('admin-breadcrumb-sub').textContent = titles[activeAdminMenu] || 'Dashboard Utama';
       toggleAdminSidebar(false);
 
-      // Lazy load bank_soal HANYA saat admin klik tab Bank Soal pertama kali
+      // Lazy load bank_soal HANYA saat admin klik tab Bank Soal atau "Kelola & Edit Soal" pertama kali
       if (activeAdminMenu === 'bank' && !appState.adminSoalLoaded) {
+        renderAdminBankSection();
         await ensureAdminBankSoalLoaded();
       }
 
@@ -7637,6 +7672,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       store.history = [];
       appState.tokens = [];
       appState.bank_soal = [];
+      appState.bankSoalSummary = [];
       appState.adminSoalLoaded = false;
       appState.adminSoalCount = 0;
       activeAdminMenu = 'overview';
@@ -7651,9 +7687,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     function renderAdminOverviewSection() {
+      const summaryTotal = Array.isArray(appState.bankSoalSummary)
+        ? appState.bankSoalSummary.reduce((acc, r) => acc + Number(r.jumlah || 0), 0)
+        : 0;
       const totalSoalCount = appState.adminSoalLoaded
         ? store.questions.length
-        : Math.max(Number(appState.adminSoalCount || 0), store.questions.length);
+        : Math.max(Number(appState.adminSoalCount || 0), summaryTotal, store.questions.length);
 
       document.getElementById('adm-stat-users').textContent = store.users.length;
       document.getElementById('adm-stat-users-sub').textContent = store.users.length;
@@ -7680,9 +7719,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           const cTwk = capQ.TWK.used;
           const cTiu = capQ.TIU.used;
           const cTkp = capQ.TKP.used;
-          const pct = appState.adminSoalLoaded
-            ? Math.min(100, Math.round((capQ.totalUsed / Math.max(1, capQ.totalLimit)) * 100))
-            : 0;
+          const pct = Math.min(100, Math.round((capQ.totalUsed / Math.max(1, capQ.totalLimit)) * 100));
 
           return `
             <div class="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4">
@@ -7694,22 +7731,19 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${pkg.comingSoon ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">Coming Soon</span>` : ''}
                   <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200 text-slate-500">
-                    ${appState.adminSoalLoaded ? `${pct}% Terisi` : `Kuota ${capQ.totalLimit} Soal`}
+                    ${pct}% Terisi
                   </span>
                 </div>
               </div>
               <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl font-extrabold text-[#0F172A]">${appState.adminSoalLoaded ? `${capQ.totalUsed} / ${capQ.totalLimit}` : `${capQ.totalLimit}`}</span>
-                <span class="text-xs text-slate-500">${appState.adminSoalLoaded ? 'Butir Soal CAT' : 'Target Butir CAT'}</span>
+                <span class="text-2xl font-extrabold text-[#0F172A]">${capQ.totalUsed} / ${capQ.totalLimit}</span>
+                <span class="text-xs text-slate-500">Butir Soal CAT</span>
               </div>
               <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden my-3">
                 <div class="h-full bg-[#0F172A] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
               </div>
               <div class="inline-block px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-                ${appState.adminSoalLoaded
-                  ? `TWK: ${cTwk}/${capQ.TWK.limit} Soal | TIU: ${cTiu}/${capQ.TIU.limit} Soal | TKP: ${cTkp}/${capQ.TKP.limit} Soal`
-                  : `Target TWK: ${capQ.TWK.limit} | TIU: ${capQ.TIU.limit} | TKP: ${capQ.TKP.limit}`
-                }
+                TWK: ${cTwk}/${capQ.TWK.limit} Soal | TIU: ${cTiu}/${capQ.TIU.limit} Soal | TKP: ${cTkp}/${capQ.TKP.limit} Soal
               </div>
               <button type="button" onclick="openBankForPackage('${escapeHtml(pkg.id)}')" class="mt-3 pt-3 border-t border-slate-200 w-full flex items-center justify-between text-xs font-bold text-[#0F172A] hover:text-[#F43F5E] transition">
                 <span>Kelola &amp; Edit Soal ${escapeHtml(pkg.short)}</span>
@@ -7786,18 +7820,48 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
     function getPackageQuotaState(pkgId, customQuestionsList = null) {
       const pkg = store.packages.find(p => p.id === pkgId) || null;
-      const sourceList = Array.isArray(customQuestionsList)
-        ? customQuestionsList
-        : store.questions.filter(q => String(q.pkgId ?? q.paket_id ?? '') === String(pkgId));
+      const targetNormKey = normalizePaketMatchKey(pkgId);
+      const pkgMatchKeys = new Set(
+        [pkgId, pkg?.id, pkg?.kode_paket, pkg?.kode, pkg?.name, pkg?.nama_paket]
+          .map(normalizePaketMatchKey)
+          .filter(Boolean)
+      );
 
       const k = getKuotaPaket(pkg);
       const twkLimit = k.twk;
       const tiuLimit = k.tiu;
       const tkpLimit = k.tkp;
 
-      const twkUsed = sourceList.filter(q => normalizeSubtes(q) === 'TWK').length;
-      const tiuUsed = sourceList.filter(q => normalizeSubtes(q) === 'TIU').length;
-      const tkpUsed = sourceList.filter(q => normalizeSubtes(q) === 'TKP').length;
+      let twkUsed = 0;
+      let tiuUsed = 0;
+      let tkpUsed = 0;
+
+      if (Array.isArray(customQuestionsList) || appState.adminSoalLoaded) {
+        const allSource = Array.isArray(customQuestionsList)
+          ? customQuestionsList
+          : (Array.isArray(appState.bank_soal) ? appState.bank_soal : store.questions);
+        const pkgSource = Array.isArray(customQuestionsList)
+          ? allSource
+          : allSource.filter(q => {
+              const qKey = normalizePaketMatchKey(q.pkgId ?? q.paket_id ?? '');
+              return qKey === targetNormKey || (qKey && pkgMatchKeys.has(qKey));
+            });
+
+        twkUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TWK').length;
+        tiuUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TIU').length;
+        tkpUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TKP').length;
+      } else if (Array.isArray(appState.bankSoalSummary) && appState.bankSoalSummary.length > 0) {
+        // Mode lazy-load: hitung statistik kartu paket & rincian TWK/TIU/TKP dari bankSoalSummary
+        appState.bankSoalSummary.forEach(row => {
+          const rowKey = normalizePaketMatchKey(row.paket_id ?? row.pkgId ?? '');
+          if (!rowKey || (rowKey !== targetNormKey && !pkgMatchKeys.has(rowKey))) return;
+          const sub = normalizeSubtes(row);
+          const qty = Number(row.jumlah ?? row.count ?? 0) || 0;
+          if (sub === 'TWK') twkUsed += qty;
+          else if (sub === 'TIU') tiuUsed += qty;
+          else if (sub === 'TKP') tkpUsed += qty;
+        });
+      }
 
       const TWK = {
         limit: twkLimit,
@@ -8013,6 +8077,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
         const deleteSet = new Set(idsToDelete.map(String));
         store.questions = store.questions.filter(q => !deleteSet.has(String(q.id)));
+        rebuildBankSoalSummaryFromQuestions();
 
         closeModal('modal-trim-excess');
         renderAdminWorkspace();
@@ -8099,12 +8164,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return;
       }
 
-      const qs = store.questions.filter(q => q.pkgId === activeAdminBankPkg);
-      const quota = getPackageQuotaState(activeAdminBankPkg, qs);
+      const qs = store.questions.filter(q => normalizePaketMatchKey(q.pkgId ?? q.paket_id ?? '') === normalizePaketMatchKey(activeAdminBankPkg));
+      const quota = getPackageQuotaState(activeAdminBankPkg, appState.adminSoalLoaded ? qs : null);
       const cTwk = quota.TWK.used;
       const cTiu = quota.TIU.used;
       const cTkp = quota.TKP.used;
-      const pct = Math.min(100, Math.round((qs.length / Math.max(1, quota.totalLimit)) * 100));
+      const pct = Math.min(100, Math.round((quota.totalUsed / Math.max(1, quota.totalLimit)) * 100));
 
       const subBadgeClass = (info) => info.excess > 0
         ? 'px-2.5 py-1 rounded-lg bg-[#F43F5E] text-white border border-[#F43F5E]'
@@ -8137,7 +8202,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
               <i data-lucide="${pkg.comingSoon ? 'unlock' : 'lock'}" class="w-3.5 h-3.5"></i>
               <span>${pkg.comingSoon ? 'Aktifkan Paket (Buka Kunci)' : 'Kunci sbg Coming Soon'}</span>
             </button>
-            <div class="text-xs font-bold text-[#0F172A]">Terisi: ${qs.length} dari ${quota.totalLimit} Soal (${pct}%)</div>
+            <div class="text-xs font-bold text-[#0F172A]">Terisi: ${quota.totalUsed} dari ${quota.totalLimit} Soal (${pct}%)</div>
           </div>
         </div>
         <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden my-3">
@@ -8148,11 +8213,11 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             <span class="${subBadgeClass(quota.TWK)}">TWK: ${cTwk}/${quota.TWK.limit}${quota.TWK.excess > 0 ? ' • Lewat Kuota' : (quota.TWK.full ? ' • Penuh' : '')}</span>
             <span class="${subBadgeClass(quota.TIU)}">TIU: ${cTiu}/${quota.TIU.limit}${quota.TIU.excess > 0 ? ' • Lewat Kuota' : (quota.TIU.full ? ' • Penuh' : '')}</span>
             <span class="${subBadgeClass(quota.TKP)}">TKP: ${cTkp}/${quota.TKP.limit}${quota.TKP.excess > 0 ? ' • Lewat Kuota' : (quota.TKP.full ? ' • Penuh' : '')}</span>
-            <span class="px-3 py-1 rounded-lg bg-[#0F172A] text-white">Total: ${qs.length}/${quota.totalLimit}</span>
+            <span class="px-3 py-1 rounded-lg bg-[#0F172A] text-white">Total: ${quota.totalUsed}/${quota.totalLimit}</span>
           </div>
           <button type="button" onclick="openBankPreviewModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-            <span>Preview &amp; Kelola Soal (${qs.length})</span>
+            <span>Preview &amp; Kelola Soal (${quota.totalUsed})</span>
           </button>
         </div>
         ${quota.hasExcess ? `
@@ -8184,10 +8249,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
       const previewLabelEl = document.getElementById('btn-open-bank-preview-label');
       if (previewLabelEl) {
-        previewLabelEl.textContent = `Preview & Kelola Soal (${qs.length} Soal)`;
+        previewLabelEl.textContent = `Preview & Kelola Soal (${quota.totalUsed} Soal)`;
       }
 
-      renderAdminBankListOnly(pkg, qs);
+      if (appState.adminSoalLoaded) {
+        renderAdminBankListOnly(pkg, qs);
+      }
       updateBankFullLockoutUi();
       refreshLucideIn('asec-bank');
     }
@@ -8682,6 +8749,7 @@ Keluarkan HANYA JSON valid dengan format persis:
         if (error) throw error;
         if (Array.isArray(inserted)) {
           store.questions.push(...inserted.map(mapQuestionRow));
+          rebuildBankSoalSummaryFromQuestions();
         }
 
         pendingAiPreviewQuestions = [];
@@ -9003,6 +9071,7 @@ Keluarkan HANYA JSON valid dengan format persis:
         if (error) throw error;
         if (Array.isArray(inserted)) {
           store.questions.push(...inserted.map(mapQuestionRow));
+          rebuildBankSoalSummaryFromQuestions();
         }
 
         renderAdminWorkspace();
@@ -9493,6 +9562,7 @@ Keluarkan HANYA JSON valid dengan format persis:
         const { error } = await db.from('bank_soal').delete().eq('id', qId);
         if (error) throw error;
         store.questions = store.questions.filter(q => q.id !== qId);
+        rebuildBankSoalSummaryFromQuestions();
         renderAdminWorkspace();
         if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
           renderBankPreviewModal();

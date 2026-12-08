@@ -3180,7 +3180,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       appState.landing = { ...DEFAULT_LANDING_CONFIG, ...(store.settings.landingConfig || {}) };
       appState.bank_soal = store.questions;
       appState.tokens = store.tokens;
-      if (appState.adminSoalLoaded) {
+      if (appState.adminSoalLoaded && Array.isArray(store.questions) && store.questions.length > 0) {
         rebuildBankSoalSummaryFromQuestions();
       }
       syncCurrentUserState();
@@ -3711,8 +3711,9 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       return null;
     }
 
-    function applyAdminRpcPayload(rpcData) {
+    function applyAdminRpcPayload(rpcData, options = {}) {
       if (!rpcData || typeof rpcData !== 'object') return;
+      const includeSoal = Boolean(options && options.includeSoal);
       const rawUsers = rpcData.peserta || rpcData.users;
       const rawTokens = rpcData.tokens;
       const rawHistory = rpcData.riwayat_ujian || rpcData.riwayat || rpcData.history;
@@ -3740,23 +3741,36 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         appState.tokens = [];
       }
       if (Array.isArray(rawHistory)) store.history = rawHistory.map(mapHistoryRow);
+
+      // 1. Selalu simpan data.bank_soal_summary || [] dari RPC (format: { paket_id, subtes, jumlah })
       if (Array.isArray(rpcData.bank_soal_summary)) {
         appState.bankSoalSummary = rpcData.bank_soal_summary.map(row => ({
-          paket_id: String(row.paket_id ?? row.pkgId ?? '').trim(),
+          paket_id: String(row.paket_id ?? row.pkgId ?? '').trim().toLowerCase(),
           subtes: normalizeSubtes(row),
           jumlah: Number(row.jumlah ?? row.count ?? 0) || 0
         }));
+      } else if (!Array.isArray(appState.bankSoalSummary)) {
+        appState.bankSoalSummary = [];
       }
+
+      // 2. Hitung total soal dari bank_soal_count atau penjumlahan bank_soal_summary
+      const summarySum = appState.bankSoalSummary.reduce((acc, r) => acc + Number(r.jumlah || 0), 0);
       if (rpcData.bank_soal_count !== undefined && rpcData.bank_soal_count !== null && !isNaN(Number(rpcData.bank_soal_count))) {
         appState.adminSoalCount = Number(rpcData.bank_soal_count);
-      } else if (!appState.adminSoalLoaded && Array.isArray(appState.bankSoalSummary) && appState.bankSoalSummary.length > 0) {
-        appState.adminSoalCount = appState.bankSoalSummary.reduce((acc, r) => acc + Number(r.jumlah || 0), 0);
+      } else if (summarySum > 0) {
+        appState.adminSoalCount = summarySum;
       }
-      if (Array.isArray(rawQuestions)) {
+
+      // 3. HANYA tandai adminSoalLoaded = true bila p_include_soal: true ATAU array bank_soal benar-benar berisi soal
+      // (Jangan pernah menimpa bankSoalSummary dengan array kosong [] saat p_include_soal: false!)
+      const hasLoadedQuestions = Array.isArray(rawQuestions) && (includeSoal || rawQuestions.length > 0);
+      if (hasLoadedQuestions) {
         store.questions = rawQuestions.map(mapQuestionRow);
         appState.bank_soal = store.questions;
         appState.adminSoalLoaded = true;
-        rebuildBankSoalSummaryFromQuestions();
+        if (store.questions.length > 0) {
+          rebuildBankSoalSummaryFromQuestions();
+        }
       }
 
       const sysObj = Array.isArray(rawSys) ? rawSys[0] : rawSys;
@@ -3829,7 +3843,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         };
       }
 
-      applyAdminRpcPayload(res);
+      applyAdminRpcPayload(res, { includeSoal: Boolean(includeSoal) });
       return res;
     }
 
@@ -7818,14 +7832,54 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       return { twk, tiu, tkp, total: twk + tiu + tkp };
     }
 
+    function getCanonicalPaketMatchSet(pkgId, pkgObj = null) {
+      const pkg = pkgObj || store.packages.find(p => p.id === pkgId) || null;
+      const keys = new Set();
+      const addKey = (val) => {
+        const s = String(val || '').trim().toLowerCase();
+        if (s) keys.add(s);
+        const norm = normalizePaketMatchKey(val);
+        if (norm) keys.add(norm);
+      };
+
+      addKey(pkgId);
+      if (pkg) {
+        addKey(pkg.id);
+        addKey(pkg.kode_paket);
+        addKey(pkg.kode);
+        addKey(pkg.name);
+        addKey(pkg.nama_paket);
+
+        const isMini = Boolean(pkg.free)
+          || String(pkg.id || '').toLowerCase() === 'mini-to'
+          || String(pkg.name || '').toLowerCase().includes('mini');
+        if (isMini) {
+          addKey('mini-to');
+        } else {
+          const paidList = store.packages.filter(p => !p.free);
+          const idxNum = paidList.findIndex(p => p.id === pkg.id) + 1;
+          const serial = extractPaketSerialNumber(pkg.kode_paket || pkg.kode || pkg.id)
+            || extractPaketSerialNumber(pkg.name || pkg.nama_paket)
+            || (idxNum > 0 ? idxNum : null);
+          if (serial) {
+            addKey(`to-${serial}`);
+          }
+        }
+      }
+      return keys;
+    }
+
+    function doesPaketIdMatchSet(candidatePaketId, matchSet) {
+      const rawLower = String(candidatePaketId || '').trim().toLowerCase();
+      if (!rawLower) return false;
+      if (matchSet.has(rawLower)) return true;
+      const norm = normalizePaketMatchKey(rawLower);
+      return Boolean(norm && matchSet.has(norm));
+    }
+
     function getPackageQuotaState(pkgId, customQuestionsList = null) {
       const pkg = store.packages.find(p => p.id === pkgId) || null;
-      const targetNormKey = normalizePaketMatchKey(pkgId);
-      const pkgMatchKeys = new Set(
-        [pkgId, pkg?.id, pkg?.kode_paket, pkg?.kode, pkg?.name, pkg?.nama_paket]
-          .map(normalizePaketMatchKey)
-          .filter(Boolean)
-      );
+      const pkgMatchSet = getCanonicalPaketMatchSet(pkgId, pkg);
 
       const k = getKuotaPaket(pkg);
       const twkLimit = k.twk;
@@ -7836,27 +7890,26 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       let tiuUsed = 0;
       let tkpUsed = 0;
 
-      if (Array.isArray(customQuestionsList) || appState.adminSoalLoaded) {
+      const useFullBankSoal = Array.isArray(customQuestionsList)
+        || (appState.adminSoalLoaded === true && Array.isArray(appState.bank_soal) && appState.bank_soal.length > 0);
+
+      if (useFullBankSoal) {
         const allSource = Array.isArray(customQuestionsList)
           ? customQuestionsList
-          : (Array.isArray(appState.bank_soal) ? appState.bank_soal : store.questions);
+          : appState.bank_soal;
         const pkgSource = Array.isArray(customQuestionsList)
           ? allSource
-          : allSource.filter(q => {
-              const qKey = normalizePaketMatchKey(q.pkgId ?? q.paket_id ?? '');
-              return qKey === targetNormKey || (qKey && pkgMatchKeys.has(qKey));
-            });
+          : allSource.filter(q => doesPaketIdMatchSet(q.pkgId ?? q.paket_id ?? '', pkgMatchSet));
 
         twkUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TWK').length;
         tiuUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TIU').length;
         tkpUsed = pkgSource.filter(q => normalizeSubtes(q) === 'TKP').length;
       } else if (Array.isArray(appState.bankSoalSummary) && appState.bankSoalSummary.length > 0) {
-        // Mode lazy-load: hitung statistik kartu paket & rincian TWK/TIU/TKP dari bankSoalSummary
-        appState.bankSoalSummary.forEach(row => {
-          const rowKey = normalizePaketMatchKey(row.paket_id ?? row.pkgId ?? '');
-          if (!rowKey || (rowKey !== targetNormKey && !pkgMatchKeys.has(rowKey))) return;
-          const sub = normalizeSubtes(row);
-          const qty = Number(row.jumlah ?? row.count ?? 0) || 0;
+        // Mode lazy-load: hitung jumlah TWK, TIU, TKP & total langsung dari appState.bankSoalSummary
+        appState.bankSoalSummary.forEach(item => {
+          if (!doesPaketIdMatchSet(item.paket_id ?? item.pkgId ?? '', pkgMatchSet)) return;
+          const sub = normalizeSubtes(item);
+          const qty = Number(item.jumlah ?? item.count ?? 0) || 0;
           if (sub === 'TWK') twkUsed += qty;
           else if (sub === 'TIU') tiuUsed += qty;
           else if (sub === 'TKP') tkpUsed += qty;
@@ -8164,8 +8217,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return;
       }
 
-      const qs = store.questions.filter(q => normalizePaketMatchKey(q.pkgId ?? q.paket_id ?? '') === normalizePaketMatchKey(activeAdminBankPkg));
-      const quota = getPackageQuotaState(activeAdminBankPkg, appState.adminSoalLoaded ? qs : null);
+      const pkgMatchSet = getCanonicalPaketMatchSet(activeAdminBankPkg, pkg);
+      const qs = store.questions.filter(q => doesPaketIdMatchSet(q.pkgId ?? q.paket_id ?? '', pkgMatchSet));
+      const quota = getPackageQuotaState(activeAdminBankPkg, (appState.adminSoalLoaded && appState.bank_soal.length > 0) ? qs : null);
       const cTwk = quota.TWK.used;
       const cTiu = quota.TIU.used;
       const cTkp = quota.TKP.used;
@@ -8268,9 +8322,10 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return;
       }
 
+      const pkgMatchSet = getCanonicalPaketMatchSet(activeAdminBankPkg, pkg);
       const baseQs = Array.isArray(pkgQuestionsOverride)
         ? pkgQuestionsOverride
-        : store.questions.filter(q => q.pkgId === activeAdminBankPkg);
+        : store.questions.filter(q => doesPaketIdMatchSet(q.pkgId ?? q.paket_id ?? '', pkgMatchSet));
 
       const searchVal = (document.getElementById('adm-bank-search')?.value || '').trim().toLowerCase();
       const filteredQs = searchVal

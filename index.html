@@ -42,6 +42,9 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    .h-dvh { height: 100vh; height: 100dvh; }
+    .max-h-dvh { max-height: 100vh; max-height: 100dvh; }
+
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: none; }
@@ -804,63 +807,57 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 4. RUANG UJIAN CAT & PEMBAHASAN LENGKAP                               -->
+  <!-- 4. RUANG UJIAN CAT & PEMBAHASAN LENGKAP (100dvh SPLIT-PANE)           -->
   <!-- ===================================================================== -->
-  <div id="view-exam" class="view-section hidden flex-1 flex flex-col min-h-screen bg-[#F8FAFC] exam-unselectable">
-    <div id="exam-lock-banner" class="bg-[#F43F5E] text-white px-4 py-1.5 text-center text-[11px] font-extrabold tracking-wide flex items-center justify-center gap-2">
+  <div id="view-exam" class="view-section hidden h-dvh max-h-dvh overflow-hidden flex flex-col bg-[#F8FAFC] exam-unselectable">
+    <div id="exam-lock-banner" class="shrink-0 bg-[#F43F5E] text-white px-3 py-1 text-center text-[10px] sm:text-[11px] font-extrabold tracking-wide flex items-center justify-center gap-1.5">
       <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
-      <span>MODE UJIAN TERKUNCI: DILARANG BUKA TAB/APLIKASI LAIN</span>
+      <span class="truncate">MODE UJIAN TERKUNCI: DILARANG BUKA TAB/APLIKASI LAIN</span>
     </div>
 
-    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <header class="shrink-0 z-30 bg-white border-b border-slate-200 px-3 lg:px-5 h-12 lg:h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <div class="min-w-0">
-          <div class="font-extrabold text-sm sm:text-lg tracking-tight leading-none truncate">
-            <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span> <span class="hidden sm:inline text-xs font-bold text-slate-400">• CAT CPNS 2026</span>
+          <div class="font-extrabold text-sm lg:text-base tracking-tight leading-none truncate">
+            <span class="text-[#F43F5E]">Lulusin</span><span class="text-[#0F172A]">ASN</span> <span class="hidden sm:inline text-[11px] font-bold text-slate-400">• CAT CPNS 2026</span>
           </div>
           <div id="exam-package-label" class="text-[11px] font-medium text-slate-500 truncate mt-0.5">Simulasi CAT CPNS</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div class="hidden lg:flex items-center gap-2 pr-2 border-r border-slate-200 text-right">
           <div>
-            <div id="exam-header-username" class="text-xs font-bold text-[#0F172A]">Peserta</div>
-            <div id="exam-header-role-label" class="text-[10px] text-slate-400">Peserta CAT CPNS</div>
+            <div id="exam-header-username" class="text-xs font-bold text-[#0F172A] leading-tight">Peserta</div>
+            <div id="exam-header-role-label" class="text-[10px] text-slate-400 leading-tight">Peserta CAT CPNS</div>
           </div>
-          <span class="w-8 h-8 rounded-full bg-[#0F172A] text-white flex items-center justify-center">
-            <i data-lucide="user" class="w-4 h-4"></i>
+          <span class="w-7 h-7 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
           </span>
         </div>
 
         <!-- Kontrol Header: MODE UJIAN AKTIF -->
-        <div id="exam-header-active-controls" class="flex items-center gap-1.5 sm:gap-2.5">
-          <!-- Tombol Buka Laci Navigasi Soal KHUSUS HP -->
-          <button type="button" onclick="toggleExamNavDrawer(true)" class="md:hidden px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 inline-flex items-center gap-1 shrink-0" aria-label="Buka navigasi soal">
-            <i data-lucide="grid" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
-            <span>Soal</span>
-          </button>
-
-          <button id="exam-btn-finish-header" type="button" onclick="confirmFinishExam()" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition shrink-0">
+        <div id="exam-header-active-controls" class="flex items-center gap-1.5 sm:gap-2">
+          <button id="exam-btn-finish-header" type="button" onclick="confirmFinishExam()" class="px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] lg:text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition shrink-0">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Selesai Ujian</span>
             <span class="sm:hidden">Selesai</span>
           </button>
 
-          <!-- Timer Permanen Pojok Kanan Atas KHUSUS HP (di luar laci navigasi) -->
-          <div id="exam-mobile-timer-pill" class="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0F172A] text-white border border-slate-800 shrink-0" aria-label="Sisa waktu ujian">
+          <!-- Timer Permanen Pojok Kanan Atas KHUSUS HP/Tablet (< lg) -->
+          <div id="exam-mobile-timer-pill" class="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white border border-slate-800 shrink-0" aria-label="Sisa waktu ujian">
             <i data-lucide="clock" class="w-3.5 h-3.5 text-[#F43F5E] shrink-0"></i>
             <span id="exam-timer-mobile" class="text-xs font-mono font-bold tracking-tight tabular-nums">20 : 00</span>
           </div>
         </div>
 
         <!-- Kontrol Header: MODE PEMBAHASAN (tanpa timer & tanpa tombol Selesai Ujian) -->
-        <div id="exam-header-review-controls" class="hidden flex items-center gap-1.5 sm:gap-2.5">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">
+        <div id="exam-header-review-controls" class="hidden flex items-center gap-1.5 sm:gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">
             <i data-lucide="book-open-check" class="w-3.5 h-3.5 shrink-0"></i>
             <span>Mode Pembahasan</span>
           </span>
-          <button type="button" onclick="exitReviewToDashboard()" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition shrink-0">
+          <button type="button" onclick="exitReviewToDashboard()" class="px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] lg:text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1 transition shrink-0">
             <span>←</span>
             <span class="hidden sm:inline">Kembali ke Dashboard</span>
             <span class="sm:hidden">Dashboard</span>
@@ -869,155 +866,236 @@
       </div>
     </header>
 
-    <div id="exam-status-bar" class="bg-[#0F172A] text-white px-4 sm:px-6 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-[#F43F5E]"></span>
-        <span>Log Pengawas • Pelanggaran Tab: <strong id="exam-violation-badge">0 / 2</strong></span>
+    <div id="exam-status-bar" class="shrink-0 bg-[#0F172A] text-white px-3 lg:px-5 py-1 text-[10px] sm:text-[11px] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#F43F5E] shrink-0"></span>
+        <span class="truncate">Pengawas • Pelanggaran Tab: <strong id="exam-violation-badge">0 / 2</strong></span>
       </div>
-      <div class="flex items-center gap-2 text-slate-300">
-        <span class="inline-flex items-center gap-1.5">
-          <span id="exam-conn-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="exam-conn-text">Koneksi Stabil</span>
-        </span>
+      <div class="flex items-center gap-1.5 text-slate-300 shrink-0">
+        <span id="exam-conn-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="exam-conn-text">Koneksi Stabil</span>
       </div>
     </div>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <main class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto overflow-hidden flex flex-col">
       <!-- Empty State jika bank soal paket ini masih 0 -->
-      <div id="exam-empty-state" class="hidden animate-modal bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center max-w-xl mx-auto my-6">
-        <div class="w-12 h-12 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] flex items-center justify-center mx-auto mb-4">
-          <i data-lucide="file-question" class="w-6 h-6"></i>
-        </div>
-        <h2 class="text-lg font-extrabold text-[#0F172A]">Bank Soal Paket Ini Masih Kosong (0 Soal)</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-          Belum ada butir soal yang tersimpan di database untuk paket ini. Silakan tunggu Admin mengunggah soal melalui Bank Soal &amp; AI Generator atau pilih paket Try Out lainnya.
-        </p>
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button type="button" onclick="exitExamToDashboard()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
-            ← Kembali ke Dashboard
-          </button>
+      <div id="exam-empty-state" class="hidden flex-1 overflow-y-auto p-4 flex items-center justify-center">
+        <div class="animate-modal bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 text-center max-w-xl w-full">
+          <div class="w-12 h-12 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="file-question" class="w-6 h-6"></i>
+          </div>
+          <h2 class="text-lg font-extrabold text-[#0F172A]">Bank Soal Paket Ini Masih Kosong (0 Soal)</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
+            Belum ada butir soal yang tersimpan di database untuk paket ini. Silakan tunggu Admin mengunggah soal melalui Bank Soal &amp; AI Generator atau pilih paket Try Out lainnya.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onclick="exitExamToDashboard()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
+              ← Kembali ke Dashboard
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Area Ujian Aktif -->
-      <div id="exam-active-workspace" class="hidden grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        <div id="exam-nav-backdrop" onclick="toggleExamNavDrawer(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 md:hidden"></div>
+      <!-- Area Ujian Aktif (1 Layar Penuh: Split-Pane 12-Kolom di Laptop, Stacked 100dvh di HP) -->
+      <div id="exam-active-workspace" class="hidden flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:gap-3 lg:px-4 lg:py-2.5 overflow-hidden">
+        <!-- Wrapper Tengah HP (< lg) yang larut otomatis pada Laptop (lg:contents) -->
+        <div class="flex-1 min-h-0 flex flex-col gap-2 px-2.5 py-1.5 overflow-hidden lg:contents">
+          <!-- Kolom Kiri Laptop (lg:col-span-5) / Kotak Soal Atas HP (max-h-[35dvh]) -->
+          <section class="max-h-[35dvh] overflow-y-auto shrink-0 p-2.5 bg-white border border-slate-200 rounded-xl flex flex-col lg:max-h-none lg:h-full lg:shrink lg:col-span-5 lg:p-4 lg:rounded-2xl lg:overflow-hidden">
+            <!-- Header Kartu Soal Ringkas (1 Baris: Nomor, Subtes, Topik, Bobot Skor) -->
+            <div class="shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 pb-2 border-b border-slate-100">
+              <span id="exam-q-number-badge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#0F172A] text-white shrink-0">
+                Soal No. 1 dari 1
+              </span>
+              <span id="exam-q-subtest-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">
+                TWK
+              </span>
+              <span id="exam-q-topic" class="text-[11px] text-slate-500 font-medium truncate">
+                Topik: Standar BKN RI
+              </span>
+              <span id="exam-q-weight-badge" class="text-[11px] text-slate-500 font-semibold ml-auto shrink-0">
+                Bobot: +5 / 0
+              </span>
+            </div>
 
-        <!-- Panel Kiri (Sidebar Navigasi Soal — Fixed Drawer di HP tanpa Timer agar Timer tetap di Header) -->
-        <aside id="exam-nav-drawer" class="fixed md:static inset-y-0 right-0 z-50 md:z-auto h-[100dvh] md:h-auto w-72 md:w-auto md:col-span-4 bg-white md:bg-transparent border-l md:border-none border-slate-200 p-4 md:p-0 flex flex-col gap-4 transition-transform duration-200 translate-x-full md:translate-x-0 overflow-hidden md:overflow-visible shadow-xl md:shadow-none">
-          <!-- Kartu Timer Khusus Desktop (di HP timer dipindah permanen ke pojok kanan atas header) -->
-          <div class="hidden md:flex bg-white border border-slate-200 rounded-2xl p-4 items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-center text-[#0F172A]">
-                <i data-lucide="clock" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sisa Waktu</div>
-                <div class="text-xs font-semibold text-[#F43F5E] flex items-center gap-1.5 mt-0.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#F43F5E]"></span>
-                  <span>Waktu Berjalan</span>
-                </div>
+            <!-- Isi Pertanyaan & Gambar (Scroll internal bila wacana super panjang) -->
+            <div class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain pt-2 pr-0.5">
+              <div id="exam-q-prompt" class="text-[13px] lg:text-[14.5px] leading-snug font-medium text-[#0F172A] whitespace-pre-line"></div>
+              <div id="exam-q-image-wrap" class="hidden mt-2"></div>
+            </div>
+          </section>
+
+          <!-- Kolom Tengah Laptop (lg:col-span-4) / Daftar Opsi A–E Bawah HP (flex-1 min-h-0) -->
+          <section class="flex-1 min-h-0 lg:col-span-4 bg-white border border-slate-200 rounded-xl lg:rounded-2xl p-2 lg:p-3.5 flex flex-col overflow-hidden">
+            <div id="exam-options-container" class="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center space-y-1 lg:space-y-1.5"></div>
+
+            <!-- Bar Aksi Bawah Khusus Laptop (lg+) -->
+            <div class="hidden lg:flex shrink-0 pt-2.5 mt-2 border-t border-slate-100 items-center justify-between gap-1.5">
+              <button type="button" onclick="prevExamQuestion()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1 transition">
+                <span>←</span>
+                <span>Sebelumnya</span>
+              </button>
+
+              <div class="flex items-center gap-1.5">
+                <button id="exam-btn-flag-desktop" type="button" onclick="toggleFlagCurrentQuestion()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition">
+                  Ragu
+                </button>
+                <button id="exam-btn-skip" type="button" onclick="skipExamQuestion()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-[#F8FAFC] border border-slate-200 hover:text-[#0F172A] transition">
+                  Lewati
+                </button>
+                <button id="exam-btn-next" type="button" onclick="saveAndNextExamQuestion()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1 transition">
+                  <span>Selanjutnya</span>
+                  <span>→</span>
+                </button>
               </div>
             </div>
-            <div id="exam-timer-display" class="text-xl font-extrabold font-mono text-[#0F172A]">20 : 00</div>
+          </section>
+        </div>
+
+        <!-- Backdrop Laci Navigasi HP (< lg) -->
+        <div id="exam-nav-backdrop" onclick="toggleExamNavDrawer(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
+
+        <!-- Kolom Kanan Laptop (lg:col-span-3) / Laci Slide-Over Navigasi Soal HP (< lg) -->
+        <aside id="exam-nav-drawer" class="fixed lg:static inset-y-0 right-0 z-50 lg:z-auto h-[100dvh] lg:h-full w-72 lg:w-auto lg:col-span-3 bg-white border-l lg:border border-slate-200 lg:rounded-2xl p-3 flex flex-col min-h-0 transition-transform duration-200 translate-x-full lg:translate-x-0 overflow-hidden shadow-xl lg:shadow-none">
+          <!-- Header Navigasi + Timer Desktop -->
+          <div class="shrink-0 flex items-center justify-between pb-2 border-b border-slate-100">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#0F172A]">Navigasi Nomor Soal</h3>
+              <div class="text-[10px] text-slate-500">Dijawab: <strong id="exam-progress-summary" class="text-[#0F172A]">0 / 0</strong></div>
+            </div>
+            <button type="button" onclick="toggleExamNavDrawer(false)" class="lg:hidden px-2 py-1 rounded-lg text-[11px] font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3]">
+              Tutup
+            </button>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div class="shrink-0 flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 class="text-sm font-extrabold text-[#0F172A]">Navigasi Nomor Soal</h3>
-                <p class="text-[11px] text-slate-500">Pilih nomor untuk lompat ke butir soal</p>
-              </div>
-              <div class="text-right">
-                <div class="text-[10px] font-bold uppercase text-slate-400">Dijawab</div>
-                <div id="exam-progress-summary" class="text-xs font-extrabold text-[#0F172A]">0 / 0</div>
-              </div>
+          <!-- Kartu Timer Ringkas Khusus Laptop (di HP timer permanen di pojok kanan atas header) -->
+          <div class="hidden lg:flex shrink-0 mt-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-[#F43F5E] shrink-0"></i>
+              <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Sisa Waktu</span>
             </div>
+            <div id="exam-timer-display" class="text-base font-extrabold font-mono text-[#0F172A] tabular-nums">20 : 00</div>
+          </div>
 
-            <div id="exam-number-grid" class="mt-4 flex-1 overflow-y-auto overscroll-contain grid grid-cols-5 gap-2 content-start md:max-h-[48vh] pr-1"></div>
+          <!-- Grid Nomor Soal Ringkas (w-6 h-6 xl:w-7 xl:h-7 text-[10px] gap-1) -->
+          <div id="exam-number-grid" class="mt-2.5 flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-5 xl:grid-cols-6 gap-1 content-start pr-0.5"></div>
 
-            <div class="shrink-0 mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#0F172A] inline-block"></span>Dijawab</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#FFF1F2] border border-[#F43F5E] inline-block"></span>Aktif</span>
-              <button type="button" onclick="toggleExamNavDrawer(false)" class="md:hidden font-bold text-[#F43F5E]">Tutup</button>
+          <!-- Legenda + Tombol Selesai Ujian -->
+          <div class="shrink-0 mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between text-[10px] text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-[#0F172A] inline-block"></span>Dijawab</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-[#FFF1F2] border border-dashed border-[#F43F5E] inline-block"></span>Ragu</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-[#FFF1F2] border-2 border-[#F43F5E] inline-block"></span>Aktif</span>
             </div>
+            <button type="button" onclick="confirmFinishExam()" class="w-full py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>Selesai Ujian</span>
+            </button>
           </div>
         </aside>
 
-        <!-- Panel Kanan (Soal & Pilihan Jawaban) -->
-        <div class="md:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 animate-screen">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-            <div class="flex items-center gap-2">
-              <span id="exam-q-number-badge" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#0F172A] text-white">
-                Soal No. 1 dari 1
-              </span>
-              <span id="exam-q-subtest-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] text-[#0F172A] border border-slate-200">
-                TWK
-              </span>
-            </div>
-            <div id="exam-q-weight-badge" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-[#F8FAFC] border border-slate-200 text-slate-600">
-              Bobot Skor: +5 Benar • 0 Salah
-            </div>
-          </div>
-
-          <div id="exam-q-prompt" class="mt-5 text-sm sm:text-base font-medium text-[#0F172A] leading-relaxed whitespace-pre-line"></div>
-
-          <div id="exam-q-image-wrap" class="hidden mt-4"></div>
-
-          <div class="mt-4 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border-l-4 border-[#0F172A] text-xs text-slate-500 flex items-center gap-2">
-            <i data-lucide="file-text" class="w-4 h-4 text-[#0F172A] shrink-0"></i>
-            <span id="exam-q-topic">Topik: Standar BKN RI</span>
-          </div>
-
-          <div id="exam-options-container" class="mt-5 space-y-2.5"></div>
-
-          <div class="mt-7 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-            <button type="button" onclick="prevExamQuestion()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
-              <span>Sebelumnya</span>
-            </button>
-
-            <div class="flex items-center gap-2">
-              <button id="exam-btn-skip" type="button" onclick="skipExamQuestion()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-[#F8FAFC] border border-slate-200 hover:text-[#0F172A] transition">
-                Lewati Soal
-              </button>
-              <button id="exam-btn-next" type="button" onclick="saveAndNextExamQuestion()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
-                <span>Simpan &amp; Lanjutkan</span>
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
+        <!-- Bar Navigasi Bawah Tipis Khusus HP (< lg) -->
+        <div class="lg:hidden shrink-0 bg-white border-t border-slate-200 py-1.5 px-2.5 flex items-center justify-between gap-1.5">
+          <button type="button" onclick="prevExamQuestion()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 shrink-0 transition">
+            ← Sebelumnya
+          </button>
+          <button id="exam-btn-flag-mobile" type="button" onclick="toggleFlagCurrentQuestion()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 transition">
+            Ragu
+          </button>
+          <button id="exam-mobile-nav-trigger" type="button" onclick="toggleExamNavDrawer(true)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 truncate text-center transition">
+            Daftar Soal (1/1)
+          </button>
+          <button id="exam-btn-next-mobile" type="button" onclick="saveAndNextExamQuestion()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition">
+            Selanjutnya →
+          </button>
         </div>
       </div>
 
-      <!-- Area Pembahasan Lengkap (Read-Only / Terkunci) -->
-      <div id="exam-review-workspace" class="hidden animate-screen space-y-5 select-text">
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">Mode Pembahasan</span>
-              <span class="text-[11px] font-semibold text-slate-400">Jawaban Terkunci • Hanya Baca</span>
+      <!-- Area Pembahasan Lengkap (Read-Only / Terkunci, 1 Layar Penuh 100dvh Split-Pane) -->
+      <div id="exam-review-workspace" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden select-text">
+        <!-- Strip Ringkasan Pembahasan -->
+        <div class="shrink-0 bg-white border-b border-slate-200 px-3 lg:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="review-header-title" class="text-xs sm:text-sm font-extrabold text-[#0F172A] truncate">Pembahasan Lengkap Butir Soal</h2>
+          </div>
+          <div id="review-summary-badges" class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-bold"></div>
+        </div>
+
+        <!-- Split-Pane 1 Layar Pembahasan -->
+        <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:gap-3 lg:px-4 lg:py-2.5 overflow-hidden">
+          <div class="flex-1 min-h-0 flex flex-col gap-2 px-2.5 py-1.5 overflow-hidden lg:contents">
+            <!-- Kolom Kiri Laptop (lg:col-span-5) / Kotak Soal & Pembahasan Atas HP -->
+            <section class="max-h-[42dvh] overflow-y-auto shrink-0 p-2.5 bg-white border border-slate-200 rounded-xl flex flex-col lg:max-h-none lg:h-full lg:shrink lg:col-span-5 lg:p-4 lg:rounded-2xl lg:overflow-hidden">
+              <div class="shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 border-b border-slate-100">
+                <span id="review-q-number-badge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#0F172A] text-white shrink-0">No. 1 / 1</span>
+                <span id="review-q-subtest-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3] shrink-0">TWK</span>
+                <span id="review-q-topic" class="text-[11px] text-slate-500 font-medium truncate">Topik: Standar BKN RI</span>
+                <span id="review-q-status-pill" class="ml-auto shrink-0"></span>
+              </div>
+              <div id="review-q-answer-meta" class="shrink-0 mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500"></div>
+              <div class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain pt-2 pr-0.5 space-y-2.5">
+                <div id="review-q-prompt" class="text-[13px] lg:text-[14.5px] leading-snug font-medium text-[#0F172A] whitespace-pre-line"></div>
+                <div id="review-q-image-wrap" class="hidden"></div>
+                <div id="review-q-explanation-box" class="p-2.5 lg:p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[11.5px] lg:text-xs text-slate-700 leading-snug whitespace-pre-line"></div>
+              </div>
+            </section>
+
+            <!-- Kolom Tengah Laptop (lg:col-span-4) / Opsi A–E Terkunci Bawah HP -->
+            <section class="flex-1 min-h-0 lg:col-span-4 bg-white border border-slate-200 rounded-xl lg:rounded-2xl p-2 lg:p-3.5 flex flex-col overflow-hidden">
+              <div id="review-options-container" class="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center space-y-1 lg:space-y-1.5 pointer-events-none" aria-disabled="true"></div>
+              <div class="hidden lg:flex shrink-0 pt-2.5 mt-2 border-t border-slate-100 items-center justify-between gap-2">
+                <button type="button" onclick="prevReviewQuestion()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 transition">
+                  ← Sebelumnya
+                </button>
+                <button id="review-btn-next-desktop" type="button" onclick="nextReviewQuestion()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 transition">
+                  Selanjutnya →
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Backdrop Laci Navigasi Pembahasan HP (< lg) -->
+          <div id="review-nav-backdrop" onclick="toggleReviewNavDrawer(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
+
+          <!-- Kolom Kanan Laptop (lg:col-span-3) / Laci Slide-Over Navigasi Pembahasan HP -->
+          <aside id="review-nav-drawer" class="fixed lg:static inset-y-0 right-0 z-50 lg:z-auto h-[100dvh] lg:h-full w-72 lg:w-auto lg:col-span-3 bg-white border-l lg:border border-slate-200 lg:rounded-2xl p-3 flex flex-col min-h-0 transition-transform duration-200 translate-x-full lg:translate-x-0 overflow-hidden shadow-xl lg:shadow-none">
+            <div class="shrink-0 flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="text-xs font-extrabold text-[#0F172A]">Navigasi Pembahasan</h3>
+                <div class="text-[10px] text-slate-500">Jawaban Terkunci • Hanya Baca</div>
+              </div>
+              <button type="button" onclick="toggleReviewNavDrawer(false)" class="lg:hidden px-2 py-1 rounded-lg text-[11px] font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3]">
+                Tutup
+              </button>
             </div>
-            <h2 id="review-header-title" class="text-base sm:text-lg font-extrabold text-[#0F172A] mt-1.5">Pembahasan Lengkap Butir Soal</h2>
-            <div id="review-summary-badges" class="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+            <div id="review-number-grid" class="mt-2.5 flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-5 xl:grid-cols-6 gap-1 content-start pr-0.5"></div>
+            <div class="shrink-0 mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-[10px] text-slate-500">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span>Benar</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-[#F43F5E] inline-block"></span>Salah</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-200 inline-block"></span>Kosong</span>
+              </div>
+              <button type="button" onclick="exitReviewToDashboard()" class="w-full py-2 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition">
+                <span>← Kembali ke Dashboard</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- Bar Navigasi Bawah Tipis Pembahasan HP (< lg) -->
+          <div class="lg:hidden shrink-0 bg-white border-t border-slate-200 py-1.5 px-2.5 flex items-center justify-between gap-1.5">
+            <button type="button" onclick="prevReviewQuestion()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-white border border-slate-200 shrink-0 transition">
+              ← Sebelumnya
+            </button>
+            <button id="review-mobile-nav-trigger" type="button" onclick="toggleReviewNavDrawer(true)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 truncate text-center transition">
+              Daftar Soal (1/1)
+            </button>
+            <button id="review-btn-next-mobile" type="button" onclick="nextReviewQuestion()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition">
+              Selanjutnya →
+            </button>
           </div>
-          <button type="button" onclick="exitReviewToDashboard()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
-            <span>← Kembali ke Dashboard</span>
-          </button>
         </div>
 
-        <div id="exam-review-list" class="space-y-4"></div>
-
-        <!-- Tombol Kembali ke Dashboard setelah nomor soal terakhir -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="text-center sm:text-left">
-            <div class="text-sm font-extrabold text-[#0F172A]">Selesai Meninjau Pembahasan?</div>
-            <p class="text-xs text-slate-500 mt-0.5">Nilai ujian Anda sudah tersimpan. Anda dapat kembali ke Dashboard Peserta kapan saja.</p>
-          </div>
-          <button type="button" onclick="exitReviewToDashboard()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 transition shrink-0">
-            <span>← Kembali ke Dashboard</span>
-          </button>
-        </div>
+        <div id="exam-review-list" class="hidden"></div>
       </div>
     </main>
   </div>
@@ -3592,6 +3670,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       questionOrder: [],
       optionOrderMap: {},
       answersById: {},
+      flaggedById: {},
       answers: {},
       currentIndex: 0,
       remainingSeconds: 1200,
@@ -3601,6 +3680,13 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       active: false,
       offline: false,
       violations: 0
+    };
+
+    const reviewSession = {
+      questions: [],
+      reviewPayload: null,
+      titleText: 'Pembahasan Lengkap Butir Soal',
+      currentIndex: 0
     };
 
     let activeAdminBankPkg = '';
@@ -6982,6 +7068,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         questionOrder: examSession.questions.map(q => String(q.id)),
         optionOrderMap: examSession.optionOrderMap || {},
         answersById: examSession.answersById || {},
+        flaggedById: examSession.flaggedById || {},
         currentIndex: examSession.currentIndex || 0,
         remainingSeconds: Math.max(0, Number(examSession.remainingSeconds || 0)),
         violations: Number(examSession.violations || 0),
@@ -7087,6 +7174,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         stopExamHeartbeat();
         toggleExamNavDrawer(false);
       }
+      if (!isReview) {
+        toggleReviewNavDrawer(false);
+      }
     }
 
     function mountExamWorkspaceView(pkg) {
@@ -7177,6 +7267,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       examSession.questionOrder = orderedQuestions.map(q => String(q.id));
       examSession.optionOrderMap = optMap;
       examSession.answersById = (saved.answersById && typeof saved.answersById === 'object') ? { ...saved.answersById } : {};
+      examSession.flaggedById = (saved.flaggedById && typeof saved.flaggedById === 'object') ? { ...saved.flaggedById } : {};
       syncExamAnswersIndexMirror();
       examSession.currentIndex = Math.min(Math.max(0, Number(saved.currentIndex || 0)), orderedQuestions.length - 1);
       examSession.remainingSeconds = adjustedRemaining;
@@ -7244,6 +7335,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         });
         const elapsedSec = saved.savedAt ? Math.max(0, Math.floor((Date.now() - Number(saved.savedAt)) / 1000)) : 0;
         examSession.answersById = (saved.answersById && typeof saved.answersById === 'object') ? { ...saved.answersById } : {};
+        examSession.flaggedById = (saved.flaggedById && typeof saved.flaggedById === 'object') ? { ...saved.flaggedById } : {};
         examSession.currentIndex = Math.min(Math.max(0, Number(saved.currentIndex || 0)), orderedQuestions.length - 1);
         examSession.remainingSeconds = Math.max(1, Number(saved.remainingSeconds || (pkg?.durationMin || 20) * 60) - elapsedSec);
         examSession.violations = Number(saved.violations || 0);
@@ -7254,6 +7346,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           optMap[q.id] = buildOptionOrderForQuestion(q);
         });
         examSession.answersById = {};
+        examSession.flaggedById = {};
         examSession.currentIndex = 0;
         examSession.remainingSeconds = (pkg?.durationMin || 20) * 60;
         examSession.violations = 0;
@@ -7318,6 +7411,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     function toggleExamNavDrawer(open) {
       const drawer = document.getElementById('exam-nav-drawer');
       const backdrop = document.getElementById('exam-nav-backdrop');
+      if (drawer) drawer.classList.toggle('translate-x-full', !open);
+      if (backdrop) backdrop.classList.toggle('hidden', !open);
+      setBodyScrollLock(open);
+    }
+
+    function toggleReviewNavDrawer(open) {
+      const drawer = document.getElementById('review-nav-drawer');
+      const backdrop = document.getElementById('review-nav-backdrop');
       if (drawer) drawer.classList.toggle('translate-x-full', !open);
       if (backdrop) backdrop.classList.toggle('hidden', !open);
       setBodyScrollLock(open);
@@ -7470,17 +7571,17 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (!q || !q.gambarSoal) return '';
       const safeCaption = escapeHtml(captionText).replace(/'/g, '&#39;');
       return `
-        <div class="my-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 text-center">
+        <div class="my-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-2 text-center">
           <div class="relative inline-block max-w-full group">
             <img
               src="${q.gambarSoal}"
               alt="${escapeHtml(captionText)}"
               onclick="openImageLightbox(this.src, '${safeCaption}')"
-              class="max-h-[420px] w-auto max-w-full mx-auto rounded-xl border border-slate-200 bg-white object-contain cursor-zoom-in transition group-hover:opacity-95"
+              class="max-h-[22dvh] lg:max-h-[36dvh] w-auto max-w-full mx-auto rounded-lg border border-slate-200 bg-white object-contain cursor-zoom-in transition group-hover:opacity-95"
             />
           </div>
-          <div class="mt-2 flex items-center justify-center gap-2 text-[11px] text-slate-500">
-            <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-[#F43F5E]"></i>
+          <div class="mt-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-500">
+            <i data-lucide="zoom-in" class="w-3 h-3 text-[#F43F5E]"></i>
             <span>Klik gambar untuk memperbesar</span>
           </div>
         </div>
@@ -7515,22 +7616,62 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
     });
 
+    function getAdaptiveQuestionTypography(q) {
+      const promptStr = String(q?.prompt || '').trim();
+      const optsStr = [q?.opsiA, q?.opsiB, q?.opsiC, q?.opsiD, q?.opsiE]
+        .map(v => String(v || '').trim())
+        .join(' ');
+      const totalChars = promptStr.length + optsStr.length;
+      const isVeryLong = totalChars > 550;
+      return {
+        totalChars,
+        isVeryLong,
+        promptClass: isVeryLong
+          ? 'text-[11.5px] lg:text-[13px] leading-tight'
+          : 'text-[13px] lg:text-[14.5px] leading-snug',
+        optionTextClass: isVeryLong
+          ? 'text-[11px] lg:text-[12.5px] leading-tight'
+          : 'text-[12px] lg:text-[13.5px] leading-snug',
+        optionSpaceClass: isVeryLong
+          ? 'space-y-1 lg:space-y-1.5'
+          : 'space-y-1.5 lg:space-y-2'
+      };
+    }
+
+    function toggleFlagCurrentQuestion() {
+      const q = examSession.questions[examSession.currentIndex];
+      if (!q) return;
+      if (!examSession.flaggedById || typeof examSession.flaggedById !== 'object') {
+        examSession.flaggedById = {};
+      }
+      if (examSession.flaggedById[q.id]) {
+        delete examSession.flaggedById[q.id];
+      } else {
+        examSession.flaggedById[q.id] = true;
+      }
+      saveActiveExamSession();
+      renderExamWorkspace();
+    }
+
     function renderExamWorkspace() {
       const list = examSession.questions;
       const idx = examSession.currentIndex;
       const q = list[idx];
       if (!q) return;
 
+      const typo = getAdaptiveQuestionTypography(q);
+
       document.getElementById('exam-q-number-badge').textContent = `Soal No. ${idx + 1} dari ${list.length}`;
       document.getElementById('exam-q-subtest-badge').textContent = q.subtes;
       document.getElementById('exam-q-weight-badge').textContent = q.subtes === 'TKP'
-        ? 'Bobot Skor: Gradasi 1 s.d. 5 Poin'
-        : 'Bobot Skor: +5 Benar • 0 Salah';
+        ? 'Bobot: 1–5 Poin'
+        : 'Bobot: +5 / 0';
       document.getElementById('exam-q-topic').textContent = `Topik: ${q.topik || 'Standar BKN RI'}`;
 
       const promptEl = document.getElementById('exam-q-prompt');
       if (promptEl) {
         const promptText = (q.prompt || '').trim();
+        promptEl.className = `font-medium text-[#0F172A] whitespace-pre-line ${typo.promptClass}`;
         promptEl.textContent = promptText;
         promptEl.classList.toggle('hidden', !promptText);
       }
@@ -7557,19 +7698,19 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const optContainer = document.getElementById('exam-options-container');
 
       if (q.isFullImage) {
-        optContainer.className = 'mt-5';
+        optContainer.className = 'flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center';
         optContainer.innerHTML = `
-          <div class="text-xs font-bold text-slate-500 mb-2.5 flex items-center justify-between">
-            <span>Pilih Jawaban (A–E) sesuai gambar soal di atas:</span>
-            ${chosen ? `<span class="text-[#F43F5E]">Terpilih: Opsi ${chosen}</span>` : ''}
+          <div class="text-[11px] font-bold text-slate-500 mb-2 flex items-center justify-between gap-2">
+            <span>Pilih Jawaban (A–E) sesuai gambar soal:</span>
+            ${chosen ? `<span class="text-[#F43F5E]">Terpilih: ${chosen}</span>` : ''}
           </div>
-          <div class="grid grid-cols-5 gap-2.5">
+          <div class="grid grid-cols-5 gap-2">
             ${letters.map(letKey => {
               const isSelected = chosen === letKey;
               return `
-                <button type="button" onclick="selectExamOption('${letKey}')" class="py-3.5 sm:py-4 rounded-xl border-2 text-center font-extrabold text-base sm:text-lg transition flex flex-col items-center justify-center gap-1 ${
+                <button type="button" onclick="selectExamOption('${letKey}')" class="py-3 lg:py-3.5 rounded-xl border-2 text-center font-extrabold text-sm lg:text-base transition flex flex-col items-center justify-center gap-0.5 ${
                   isSelected
-                    ? 'bg-[#F43F5E] border-[#F43F5E] text-white shadow-sm'
+                    ? 'bg-[#F43F5E] border-[#F43F5E] text-white'
                     : 'bg-white border-slate-200 text-[#0F172A] hover:border-[#0F172A] hover:bg-[#F8FAFC]'
                 }">
                   <span>${letKey}</span>
@@ -7580,27 +7721,27 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           </div>
         `;
       } else {
-        optContainer.className = 'mt-5 space-y-2.5';
+        optContainer.className = `flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center ${typo.optionSpaceClass}`;
         optContainer.innerHTML = letters.map((letKey, i) => {
           const origKey = perm[i];
           const optText = origOptMap[origKey] ?? '';
           const isSelected = chosen === letKey;
           return `
-            <button type="button" onclick="selectExamOption('${letKey}')" class="w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+            <button type="button" onclick="selectExamOption('${letKey}')" class="w-full text-left py-1.5 px-2 lg:px-2.5 rounded-lg border transition flex items-center justify-between gap-2 ${
               isSelected
                 ? 'bg-[#FFF1F2] border-[#F43F5E] text-[#0F172A]'
                 : 'bg-white border-slate-200 hover:bg-[#F8FAFC] text-slate-700'
             }">
-              <div class="flex items-start gap-3">
-                <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-md text-xs font-extrabold flex items-center justify-center shrink-0 ${
                   isSelected ? 'bg-[#F43F5E] text-white' : 'bg-[#F1F5F9] text-[#0F172A]'
                 }">${letKey}</span>
-                <span class="text-xs sm:text-sm font-medium leading-relaxed pt-0.5">${escapeHtml(optText)}</span>
+                <span class="font-medium pt-0.5 ${typo.optionTextClass}">${escapeHtml(optText)}</span>
               </div>
-              <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+              <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                 isSelected ? 'border-[#F43F5E]' : 'border-slate-300'
               }">
-                ${isSelected ? '<span class="w-2 h-2 rounded-full bg-[#F43F5E]"></span>' : ''}
+                ${isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-[#F43F5E]"></span>' : ''}
               </span>
             </button>
           `;
@@ -7610,14 +7751,40 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const answeredCount = list.filter(item => Boolean(examSession.answersById[item.id])).length;
       document.getElementById('exam-progress-summary').textContent = `${answeredCount} / ${list.length}`;
 
+      const mobileNavTrigger = document.getElementById('exam-mobile-nav-trigger');
+      if (mobileNavTrigger) {
+        mobileNavTrigger.textContent = `Daftar Soal (${idx + 1}/${list.length})`;
+      }
+
+      const isFlaggedCurrent = Boolean(examSession.flaggedById && examSession.flaggedById[q.id]);
+      const flagDesktopBtn = document.getElementById('exam-btn-flag-desktop');
+      const flagMobileBtn = document.getElementById('exam-btn-flag-mobile');
+      if (flagDesktopBtn) {
+        flagDesktopBtn.className = isFlaggedCurrent
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] transition'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition';
+        flagDesktopBtn.textContent = isFlaggedCurrent ? 'Ragu • Aktif' : 'Ragu';
+      }
+      if (flagMobileBtn) {
+        flagMobileBtn.className = isFlaggedCurrent
+          ? 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] shrink-0 transition'
+          : 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 transition';
+      }
+
       document.getElementById('exam-number-grid').innerHTML = list.map((item, i) => {
         const isCurrent = i === idx;
         const isDone = Boolean(examSession.answersById[item.id]);
+        const isFlagged = Boolean(examSession.flaggedById && examSession.flaggedById[item.id]);
         let cls = 'bg-[#F8FAFC] border-slate-200 text-[#0F172A]';
         if (isDone) cls = 'bg-[#0F172A] border-[#0F172A] text-white';
+        if (isFlagged && !isCurrent) {
+          cls = isDone
+            ? 'bg-[#0F172A] border-2 border-[#F43F5E] text-white'
+            : 'bg-[#FFF1F2] border border-dashed border-[#F43F5E] text-[#F43F5E]';
+        }
         if (isCurrent) cls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
         return `
-          <button type="button" onclick="jumpToExamQuestion(${i})" class="h-10 rounded-xl border text-xs font-extrabold ${cls} transition">
+          <button type="button" onclick="jumpToExamQuestion(${i})" class="w-6 h-6 xl:w-7 xl:h-7 mx-auto rounded-md border text-[10px] font-extrabold flex items-center justify-center ${cls} transition">
             ${i + 1}
           </button>
         `;
@@ -7626,19 +7793,28 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       // Ubah tombol navigasi bawah di nomor soal terakhir menjadi "Selesai Ujian" (#F43F5E)
       const isLastQuestion = idx >= list.length - 1;
       const btnNext = document.getElementById('exam-btn-next');
+      const btnNextMobile = document.getElementById('exam-btn-next-mobile');
       const btnSkip = document.getElementById('exam-btn-skip');
       if (btnSkip) {
         btnSkip.classList.toggle('hidden', isLastQuestion);
       }
       if (btnNext) {
         if (isLastQuestion) {
-          btnNext.className = 'px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition';
-          btnNext.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Selesai Ujian</span>`;
+          btnNext.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1 transition';
+          btnNext.textContent = 'Selesai Ujian';
         } else {
-          btnNext.className = 'px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition';
-          btnNext.innerHTML = `<span>Simpan &amp; Lanjutkan</span><i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+          btnNext.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1 transition';
+          btnNext.textContent = 'Selanjutnya →';
         }
-        if (window.lucide) lucide.createIcons();
+      }
+      if (btnNextMobile) {
+        if (isLastQuestion) {
+          btnNextMobile.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] shrink-0 transition';
+          btnNextMobile.textContent = 'Selesai';
+        } else {
+          btnNextMobile.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition';
+          btnNextMobile.textContent = 'Selanjutnya →';
+        }
       }
     }
 
@@ -7933,173 +8109,261 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       openModal('modal-scorecard');
     }
 
-    function renderReviewList(questionsList, reviewPayload, titleText) {
-      document.getElementById('review-header-title').textContent = titleText || 'Pembahasan Lengkap Butir Soal';
-      const summaryEl = document.getElementById('review-summary-badges');
+    function getReviewItemEvaluation(q, idx, reviewPayload) {
+      const byIdMap = (reviewPayload && reviewPayload.byQuestionId) ? reviewPayload.byQuestionId : null;
+      const optPermMap = (reviewPayload && reviewPayload.optionOrderMap) ? reviewPayload.optionOrderMap : null;
+      const userAns = byIdMap
+        ? (byIdMap[q.id] || null)
+        : (reviewPayload ? reviewPayload[idx] : null);
+      const w = q.tkpWeights || { A: 5, B: 4, C: 3, D: 2, E: 1 };
+      const isTkp = q.subtes === 'TKP';
+      const userPoinTkp = isTkp && userAns ? Number(w[userAns] || 0) : 0;
+      const isAnswerCorrect = Boolean(userAns) && (isTkp ? userPoinTkp === 5 : userAns === q.correct);
+      const isAnswerWrong = Boolean(userAns) && !isAnswerCorrect;
+
+      const perm = optPermMap ? optPermMap[q.id] : null;
+      let examDispLetter = null;
+      if (userAns && Array.isArray(perm) && perm.length === 5) {
+        const dIdx = perm.indexOf(userAns);
+        if (dIdx >= 0 && OPTION_LETTERS[dIdx] !== userAns) {
+          examDispLetter = OPTION_LETTERS[dIdx];
+        }
+      }
+      return { userAns, w, isTkp, userPoinTkp, isAnswerCorrect, isAnswerWrong, examDispLetter };
+    }
+
+    function renderReviewQuestion() {
+      const list = reviewSession.questions || [];
+      const idx = Math.min(Math.max(0, Number(reviewSession.currentIndex || 0)), Math.max(0, list.length - 1));
+      reviewSession.currentIndex = idx;
+      const q = list[idx];
       const letters = OPTION_LETTERS;
 
-      if (!questionsList || questionsList.length === 0) {
-        if (summaryEl) summaryEl.innerHTML = '';
-        document.getElementById('exam-review-list').innerHTML = `
-          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
-            Butir soal untuk paket ini tidak ditemukan di bank soal.
-          </div>
-        `;
+      if (!q) {
+        const promptEl = document.getElementById('review-q-prompt');
+        const optEl = document.getElementById('review-options-container');
+        const expEl = document.getElementById('review-q-explanation-box');
+        if (promptEl) promptEl.textContent = 'Butir soal untuk paket ini tidak ditemukan di bank soal.';
+        if (optEl) optEl.innerHTML = '';
+        if (expEl) expEl.innerHTML = '';
         return;
       }
 
-      const byIdMap = (reviewPayload && reviewPayload.byQuestionId) ? reviewPayload.byQuestionId : null;
-      const optPermMap = (reviewPayload && reviewPayload.optionOrderMap) ? reviewPayload.optionOrderMap : null;
+      const typo = getAdaptiveQuestionTypography(q);
+      const ev = getReviewItemEvaluation(q, idx, reviewSession.reviewPayload);
+      const opts = [q.opsiA, q.opsiB, q.opsiC, q.opsiD, q.opsiE];
+      const keyInfo = ev.isTkp
+        ? `TKP: A(${ev.w.A}) B(${ev.w.B}) C(${ev.w.C}) D(${ev.w.D}) E(${ev.w.E})`
+        : `Kunci: ${q.correct}`;
+
+      let statusPillHtml = '';
+      if (!ev.userAns) {
+        statusPillHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Kosong (0)</span>`;
+      } else if (ev.isTkp) {
+        const tkpCls = ev.userPoinTkp === 5
+          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : (ev.userPoinTkp >= 3 ? 'bg-[#F8FAFC] text-[#0F172A] border border-slate-200' : 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]');
+        statusPillHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${tkpCls}">+${ev.userPoinTkp} Poin</span>`;
+      } else if (ev.isAnswerCorrect) {
+        statusPillHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Benar (+5)</span>`;
+      } else {
+        statusPillHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">✕ Salah (0)</span>`;
+      }
+
+      document.getElementById('review-q-number-badge').textContent = `Soal No. ${idx + 1} dari ${list.length}`;
+      document.getElementById('review-q-subtest-badge').textContent = q.subtes;
+      document.getElementById('review-q-topic').textContent = `Topik: ${q.topik || 'Standar BKN RI'}`;
+      document.getElementById('review-q-status-pill').innerHTML = statusPillHtml;
+      document.getElementById('review-q-answer-meta').innerHTML = `
+        <span>Jawaban Anda: <strong class="${ev.isAnswerCorrect ? 'text-emerald-700' : (ev.isAnswerWrong ? 'text-[#F43F5E]' : 'text-slate-600')}">${escapeHtml(ev.userAns || 'Kosong')}</strong>${ev.examDispLetter ? ` (tampil sbg ${escapeHtml(ev.examDispLetter)})` : ''}</span>
+        <span class="text-[#0F172A] font-bold">${escapeHtml(keyInfo)}</span>
+      `;
+
+      const promptEl = document.getElementById('review-q-prompt');
+      if (promptEl) {
+        const pTxt = String(q.prompt || '').trim();
+        promptEl.className = `font-medium text-[#0F172A] whitespace-pre-line ${typo.promptClass}`;
+        promptEl.textContent = pTxt;
+        promptEl.classList.toggle('hidden', !pTxt);
+      }
+
+      const imgWrap = document.getElementById('review-q-image-wrap');
+      if (imgWrap) {
+        if (q.gambarSoal) {
+          imgWrap.innerHTML = buildQuestionImageHtml(q, `Pembahasan Soal No. ${idx + 1} • ${q.subtes}`);
+          imgWrap.classList.remove('hidden');
+        } else {
+          imgWrap.innerHTML = '';
+          imgWrap.classList.add('hidden');
+        }
+      }
+
+      const explanationText = (q.explanation && String(q.explanation).trim())
+        ? q.explanation
+        : 'Pembahasan untuk butir soal ini belum ditambahkan oleh Admin.';
+      const expEl = document.getElementById('review-q-explanation-box');
+      if (expEl) {
+        expEl.innerHTML = `<strong class="text-[#F43F5E]">Pembahasan:</strong> ${escapeHtml(explanationText)}`;
+      }
+
+      const optContainer = document.getElementById('review-options-container');
+      if (q.isFullImage) {
+        optContainer.className = 'flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center pointer-events-none';
+        optContainer.innerHTML = `
+          <div class="grid grid-cols-5 gap-2 text-center select-none">
+            ${letters.map(l => {
+              const isBest = ev.isTkp ? Number(ev.w[l]) === 5 : q.correct === l;
+              const isChosen = ev.userAns === l;
+              let cls = 'bg-[#F8FAFC] border border-slate-200 text-slate-500';
+              let subLbl = ev.isTkp ? `Poin ${ev.w[l]}` : '-';
+              if (isBest && isChosen) {
+                cls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-900';
+                subLbl = '✓ Benar';
+              } else if (isBest) {
+                cls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-900';
+                subLbl = ev.isTkp ? 'Kunci (5)' : '✓ Kunci';
+              } else if (isChosen) {
+                cls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
+                subLbl = ev.isTkp ? `Pilihan (${ev.w[l]})` : '✕ Salah';
+              }
+              return `
+                <div class="p-2 rounded-lg ${cls}">
+                  <div class="text-sm font-extrabold">${l}</div>
+                  <div class="text-[10px] font-bold mt-0.5">${subLbl}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        optContainer.className = `flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-center pointer-events-none ${typo.optionSpaceClass}`;
+        optContainer.innerHTML = letters.map((l, i) => {
+          const isBest = ev.isTkp ? Number(ev.w[l]) === 5 : q.correct === l;
+          const isChosen = ev.userAns === l;
+          let rowCls = 'bg-white border border-slate-200 text-slate-600';
+          let badgeCls = 'bg-[#F1F5F9] text-[#0F172A]';
+          let tagHtml = '';
+
+          if (isBest && isChosen) {
+            rowCls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-semibold';
+            badgeCls = 'bg-emerald-600 text-white';
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-600 text-white shrink-0">✓ Benar</span>`;
+          } else if (isBest) {
+            rowCls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-950 font-semibold';
+            badgeCls = 'bg-emerald-600 text-white';
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">${ev.isTkp ? `Kunci (${ev.w[l]})` : '✓ Kunci'}</span>`;
+          } else if (isChosen) {
+            rowCls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#9F1239] font-semibold';
+            badgeCls = 'bg-[#F43F5E] text-white';
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#F43F5E] text-white shrink-0">${ev.isTkp ? `Poin ${ev.w[l]}` : '✕ Salah'}</span>`;
+          } else if (ev.isTkp) {
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500 shrink-0">Poin ${ev.w[l]}</span>`;
+          }
+
+          return `
+            <div class="py-1.5 px-2 lg:px-2.5 rounded-lg flex items-start justify-between gap-2 ${rowCls}">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-md text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeCls}">${l}</span>
+                <span class="pt-0.5 ${typo.optionTextClass}">${escapeHtml(opts[i])}</span>
+              </div>
+              ${tagHtml}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Grid Navigasi Pembahasan
+      const gridEl = document.getElementById('review-number-grid');
+      if (gridEl) {
+        gridEl.innerHTML = list.map((item, i) => {
+          const itemEv = getReviewItemEvaluation(item, i, reviewSession.reviewPayload);
+          const isCurrent = i === idx;
+          let cls = 'bg-slate-100 border-slate-200 text-slate-600';
+          if (itemEv.isAnswerCorrect) cls = 'bg-emerald-600 border-emerald-600 text-white';
+          else if (itemEv.isAnswerWrong) cls = 'bg-[#F43F5E] border-[#F43F5E] text-white';
+          if (isCurrent) cls += ' ring-2 ring-[#0F172A] ring-offset-1';
+          return `
+            <button type="button" onclick="jumpToReviewQuestion(${i})" class="w-6 h-6 xl:w-7 xl:h-7 mx-auto rounded-md border text-[10px] font-extrabold flex items-center justify-center ${cls} transition">
+              ${i + 1}
+            </button>
+          `;
+        }).join('');
+      }
+
+      const mobileTrigger = document.getElementById('review-mobile-nav-trigger');
+      if (mobileTrigger) {
+        mobileTrigger.textContent = `Daftar Soal (${idx + 1}/${list.length})`;
+      }
+
+      const isLast = idx >= list.length - 1;
+      const btnNextDesktop = document.getElementById('review-btn-next-desktop');
+      const btnNextMobile = document.getElementById('review-btn-next-mobile');
+      if (btnNextDesktop) {
+        btnNextDesktop.className = isLast
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 transition';
+        btnNextDesktop.textContent = isLast ? '← Kembali ke Dashboard' : 'Selanjutnya →';
+      }
+      if (btnNextMobile) {
+        btnNextMobile.className = isLast
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] shrink-0 transition'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition';
+        btnNextMobile.textContent = isLast ? '← Dashboard' : 'Selanjutnya →';
+      }
+    }
+
+    function prevReviewQuestion() {
+      if (reviewSession.currentIndex > 0) {
+        reviewSession.currentIndex -= 1;
+        renderReviewQuestion();
+      }
+    }
+
+    function nextReviewQuestion() {
+      if (reviewSession.currentIndex < (reviewSession.questions?.length || 0) - 1) {
+        reviewSession.currentIndex += 1;
+        renderReviewQuestion();
+      } else {
+        exitReviewToDashboard();
+      }
+    }
+
+    function jumpToReviewQuestion(idx) {
+      reviewSession.currentIndex = idx;
+      renderReviewQuestion();
+      toggleReviewNavDrawer(false);
+    }
+
+    function renderReviewList(questionsList, reviewPayload, titleText) {
+      document.getElementById('review-header-title').textContent = titleText || 'Pembahasan Lengkap Butir Soal';
+      const summaryEl = document.getElementById('review-summary-badges');
+
+      reviewSession.questions = Array.isArray(questionsList) ? questionsList : [];
+      reviewSession.reviewPayload = reviewPayload || null;
+      reviewSession.titleText = titleText || 'Pembahasan Lengkap Butir Soal';
+      reviewSession.currentIndex = 0;
 
       let countCorrect = 0;
       let countWrong = 0;
       let countEmpty = 0;
 
-      const cardsHtml = questionsList.map((q, idx) => {
-        const userAns = byIdMap
-          ? (byIdMap[q.id] || null)
-          : (reviewPayload ? reviewPayload[idx] : null);
-        const opts = [q.opsiA, q.opsiB, q.opsiC, q.opsiD, q.opsiE];
-        const w = q.tkpWeights || { A: 5, B: 4, C: 3, D: 2, E: 1 };
-        const isTkp = q.subtes === 'TKP';
-        const userPoinTkp = isTkp && userAns ? Number(w[userAns] || 0) : 0;
-        const isAnswerCorrect = Boolean(userAns) && (isTkp ? userPoinTkp === 5 : userAns === q.correct);
-        const isAnswerWrong = Boolean(userAns) && !isAnswerCorrect;
-
-        if (!userAns) countEmpty += 1;
-        else if (isAnswerCorrect) countCorrect += 1;
+      reviewSession.questions.forEach((q, idx) => {
+        const ev = getReviewItemEvaluation(q, idx, reviewPayload);
+        if (!ev.userAns) countEmpty += 1;
+        else if (ev.isAnswerCorrect) countCorrect += 1;
         else countWrong += 1;
-
-        const keyInfo = isTkp
-          ? `Gradasi Poin TKP: A(${w.A}) B(${w.B}) C(${w.C}) D(${w.D}) E(${w.E})`
-          : `Kunci Jawaban: ${q.correct}`;
-
-        // Cek apakah posisi tampilan opsi saat ujian berbeda dari huruf asli (khusus soal teks yang diacak opsinya)
-        const perm = optPermMap ? optPermMap[q.id] : null;
-        let examDispLetter = null;
-        if (userAns && Array.isArray(perm) && perm.length === 5) {
-          const dIdx = perm.indexOf(userAns);
-          if (dIdx >= 0 && OPTION_LETTERS[dIdx] !== userAns) {
-            examDispLetter = OPTION_LETTERS[dIdx];
-          }
-        }
-
-        let statusPillHtml = '';
-        if (!userAns) {
-          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Tidak Dijawab (0)</span>`;
-        } else if (isTkp) {
-          const tkpCls = userPoinTkp === 5
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : (userPoinTkp >= 3 ? 'bg-[#F8FAFC] text-[#0F172A] border border-slate-200' : 'bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]');
-          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${tkpCls}">${userPoinTkp === 5 ? '✓ Poin Tertinggi' : 'Jawaban Anda'}: +${userPoinTkp} Poin</span>`;
-        } else if (isAnswerCorrect) {
-          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Jawaban Benar (+5)</span>`;
-        } else {
-          statusPillHtml = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">✕ Jawaban Salah (0)</span>`;
-        }
-
-        const explanationText = (q.explanation && String(q.explanation).trim())
-          ? q.explanation
-          : 'Pembahasan untuk butir soal ini belum ditambahkan oleh Admin.';
-
-        return `
-          <div class="bg-white border ${isAnswerCorrect ? 'border-emerald-200' : (isAnswerWrong ? 'border-[#FECDD3]' : 'border-slate-200')} rounded-2xl p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#0F172A] text-white">No. ${idx + 1}</span>
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#FFF1F2] text-[#F43F5E] border border-[#FECDD3]">${escapeHtml(q.subtes)}</span>
-                ${q.isFullImage ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8FAFC] text-[#0F172A] border border-slate-200">Gambar Utuh</span>` : ''}
-                <span class="text-[11px] text-slate-400">${escapeHtml(q.topik || '')}</span>
-              </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                ${statusPillHtml}
-              </div>
-            </div>
-
-            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
-              <span>Jawaban Anda: <strong class="${isAnswerCorrect ? 'text-emerald-700' : (isAnswerWrong ? 'text-[#F43F5E]' : 'text-slate-600')}">${escapeHtml(userAns || 'Kosong')}</strong>${examDispLetter ? ` (tampil sbg ${escapeHtml(examDispLetter)})` : ''}</span>
-              <span class="text-[#0F172A] font-bold">${escapeHtml(keyInfo)}</span>
-            </div>
-
-            ${q.prompt ? `<p class="mt-3 text-xs sm:text-sm font-semibold text-[#0F172A] leading-relaxed whitespace-pre-line">${escapeHtml(q.prompt)}</p>` : ''}
-            ${q.gambarSoal ? buildQuestionImageHtml(q, `Pembahasan Soal No. ${idx + 1} • ${q.subtes}`) : ''}
-
-            ${q.isFullImage ? `
-              <div class="mt-3 grid grid-cols-5 gap-2 text-center select-none pointer-events-none" aria-disabled="true">
-                ${letters.map(l => {
-                  const isBest = isTkp ? Number(w[l]) === 5 : q.correct === l;
-                  const isChosen = userAns === l;
-                  let cls = 'bg-[#F8FAFC] border border-slate-200 text-slate-500';
-                  let subLbl = isTkp ? `Poin ${w[l]}` : '-';
-                  if (isBest && isChosen) {
-                    cls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-900';
-                    subLbl = '✓ Benar';
-                  } else if (isBest) {
-                    cls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-900';
-                    subLbl = isTkp ? 'Kunci (5)' : '✓ Kunci';
-                  } else if (isChosen) {
-                    cls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#F43F5E]';
-                    subLbl = isTkp ? `Pilihan (${w[l]})` : '✕ Salah';
-                  }
-                  return `
-                    <div class="p-2.5 rounded-xl ${cls}">
-                      <div class="text-sm font-extrabold">${l}</div>
-                      <div class="text-[10px] font-bold mt-0.5">${subLbl}</div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            ` : `
-              <div class="mt-3 space-y-2 text-xs pointer-events-none" aria-disabled="true">
-                ${letters.map((l, i) => {
-                  const isBest = isTkp ? Number(w[l]) === 5 : q.correct === l;
-                  const isChosen = userAns === l;
-                  let rowCls = 'bg-white border border-slate-200 text-slate-600';
-                  let badgeHtml = '';
-
-                  if (isBest && isChosen) {
-                    rowCls = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-semibold';
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white shrink-0">✓ Jawaban Anda • Benar</span>`;
-                  } else if (isBest) {
-                    rowCls = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-950 font-semibold';
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">${isTkp ? `✓ Kunci • Poin ${w[l]}` : '✓ Kunci Jawaban'}</span>`;
-                  } else if (isChosen) {
-                    rowCls = 'bg-[#FFF1F2] border-2 border-[#F43F5E] text-[#9F1239] font-semibold';
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F43F5E] text-white shrink-0">${isTkp ? `Pilihan Anda • Poin ${w[l]}` : '✕ Jawaban Anda (Salah)'}</span>`;
-                  } else if (isTkp) {
-                    badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-500 shrink-0">Poin ${w[l]}</span>`;
-                  }
-
-                  return `
-                    <div class="p-3 rounded-xl flex items-start justify-between gap-2.5 ${rowCls}">
-                      <div class="leading-relaxed">
-                        <strong class="mr-1">${l}.</strong>${escapeHtml(opts[i])}
-                        ${isChosen && examDispLetter ? ` <span class="text-[10px] opacity-80">(tampil sbg ${escapeHtml(examDispLetter)})</span>` : ''}
-                      </div>
-                      ${badgeHtml}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
-
-            <div class="mt-4 p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-              <strong class="text-[#F43F5E]">Pembahasan:</strong> ${escapeHtml(explanationText)}
-            </div>
-          </div>
-        `;
-      }).join('');
+      });
 
       if (summaryEl) {
-        summaryEl.innerHTML = `
-          <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">Total: ${questionsList.length} Soal</span>
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">✓ Benar / Poin 5: ${countCorrect}</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]">✕ Salah / &lt;5: ${countWrong}</span>
-          ${countEmpty > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600">Kosong: ${countEmpty}</span>` : ''}
+        summaryEl.innerHTML = reviewSession.questions.length === 0 ? '' : `
+          <span class="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">Total: ${reviewSession.questions.length}</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700">✓ Benar: ${countCorrect}</span>
+          <span class="px-2 py-0.5 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E]">✕ Salah: ${countWrong}</span>
+          ${countEmpty > 0 ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600">Kosong: ${countEmpty}</span>` : ''}
         `;
       }
 
-      document.getElementById('exam-review-list').innerHTML = cardsHtml;
+      renderReviewQuestion();
     }
 
     function openReviewModeFromScore() {
@@ -8187,6 +8451,8 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       examSession.viewMode = null;
       clearInterval(examSession.timerInterval);
       stopExamHeartbeat();
+      toggleExamNavDrawer(false);
+      toggleReviewNavDrawer(false);
       closeModal('modal-offline');
       navigateTo('dashboard');
     }

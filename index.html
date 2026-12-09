@@ -2638,22 +2638,204 @@
     const EXAM_LOCK_TTL_MS = 60 * 1000;
     const EXAM_HEARTBEAT_INTERVAL_MS = 15 * 1000;
 
+    function generateTabUuid() {
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+      } catch (e) {}
+      return 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+    }
+
     function getOrCreateTabSessionId() {
       try {
         let sid = sessionStorage.getItem(TAB_SESSION_STORAGE_KEY);
         if (!sid) {
-          sid = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+          sid = generateTabUuid();
           sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, sid);
         }
         return sid;
       } catch (e) {
         if (!window._fallbackTabSessionId) {
-          window._fallbackTabSessionId = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+          window._fallbackTabSessionId = generateTabUuid();
         }
         return window._fallbackTabSessionId;
       }
     }
     const TAB_SESSION_ID = getOrCreateTabSessionId();
+
+    const AUTH_SYNC_CHANNEL_NAME = 'lulusinasn_auth_sync';
+    const ADMIN_SYNC_CHANNEL_NAME = 'lulusinasn_admin_sync';
+    const EXAM_SYNC_CHANNEL_NAME = 'lulusinasn_exam_sync';
+    const AUTH_LOGOUT_TS_KEY = 'lulusinasn_logout_ts';
+    const AUTH_LOGIN_TS_KEY = 'lulusinasn_login_ts';
+    const ADMIN_LOGOUT_TS_KEY = 'lulusinasn_admin_logout_ts';
+
+    function createSafeBroadcastChannel(name) {
+      try {
+        if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
+          return new BroadcastChannel(name);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    const authSyncChannel = createSafeBroadcastChannel(AUTH_SYNC_CHANNEL_NAME);
+    const adminSyncChannel = createSafeBroadcastChannel(ADMIN_SYNC_CHANNEL_NAME);
+    const examSyncChannel = createSafeBroadcastChannel(EXAM_SYNC_CHANNEL_NAME);
+
+    let pendingAdminSessionResolve = null;
+    let pendingExamPingResolve = null;
+    let isProcessingCrossTabLogout = false;
+    let isProcessingCrossTabLogin = false;
+
+    function broadcastUserLogout() {
+      const ts = Date.now();
+      try {
+        authSyncChannel?.postMessage({ type: 'USER_LOGOUT', senderTabId: TAB_SESSION_ID, ts });
+      } catch (e) {}
+      try {
+        localStorage.setItem(AUTH_LOGOUT_TS_KEY, String(ts));
+      } catch (e) {}
+    }
+
+    function broadcastUserLogin(email, userId) {
+      const ts = Date.now();
+      const payload = {
+        type: 'USER_LOGIN',
+        email: String(email || '').trim().toLowerCase(),
+        userId: userId || null,
+        senderTabId: TAB_SESSION_ID,
+        ts
+      };
+      try {
+        authSyncChannel?.postMessage(payload);
+      } catch (e) {}
+      try {
+        localStorage.setItem(AUTH_LOGIN_TS_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function broadcastAdminLogin(adminPin, adminToken = null) {
+      const cleanPin = String(adminPin || '').trim();
+      if (!cleanPin) return;
+      try {
+        adminSyncChannel?.postMessage({
+          type: 'ADMIN_LOGIN',
+          adminPin: cleanPin,
+          adminToken: adminToken || null,
+          senderTabId: TAB_SESSION_ID,
+          ts: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    function broadcastAdminPinUpdated(adminPin) {
+      const cleanPin = String(adminPin || '').trim();
+      if (!cleanPin) return;
+      try {
+        adminSyncChannel?.postMessage({
+          type: 'ADMIN_PIN_UPDATED',
+          adminPin: cleanPin,
+          senderTabId: TAB_SESSION_ID,
+          ts: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    function broadcastAdminLogout() {
+      const ts = Date.now();
+      try {
+        adminSyncChannel?.postMessage({ type: 'ADMIN_LOGOUT', senderTabId: TAB_SESSION_ID, ts });
+      } catch (e) {}
+      try {
+        localStorage.setItem(ADMIN_LOGOUT_TS_KEY, String(ts));
+      } catch (e) {}
+    }
+
+    function requestAdminPinFromOtherTabs(timeoutMs = 220) {
+      return new Promise((resolve) => {
+        if (!adminSyncChannel) {
+          resolve(null);
+          return;
+        }
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (pendingAdminSessionResolve === finish) pendingAdminSessionResolve = null;
+          resolve(val);
+        };
+        pendingAdminSessionResolve = finish;
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        try {
+          adminSyncChannel.postMessage({
+            type: 'REQUEST_ADMIN_SESSION',
+            senderTabId: TAB_SESSION_ID,
+            ts: Date.now()
+          });
+        } catch (e) {
+          finish(null);
+        }
+      });
+    }
+
+    function broadcastExamLockAcquired(user, pkg) {
+      if (!user) return;
+      try {
+        examSyncChannel?.postMessage({
+          type: 'EXAM_LOCK_ACQUIRED',
+          userId: String(user.id || ''),
+          email: String(user.email || '').trim().toLowerCase(),
+          ownerTabId: TAB_SESSION_ID,
+          pkgId: String(pkg?.id || ''),
+          pkgName: String(pkg?.name || pkg?.id || 'Simulasi CAT'),
+          ts: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    function broadcastExamLockReleased(userId) {
+      try {
+        examSyncChannel?.postMessage({
+          type: 'EXAM_LOCK_RELEASED',
+          userId: String(userId || ''),
+          ownerTabId: TAB_SESSION_ID,
+          ts: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    function checkOtherTabActiveExamViaChannel(user, timeoutMs = 180) {
+      return new Promise((resolve) => {
+        if (!examSyncChannel || !user) {
+          resolve(null);
+          return;
+        }
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (pendingExamPingResolve === finish) pendingExamPingResolve = null;
+          resolve(val);
+        };
+        pendingExamPingResolve = finish;
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        try {
+          examSyncChannel.postMessage({
+            type: 'EXAM_LOCK_PING',
+            userId: String(user.id || ''),
+            email: String(user.email || '').trim().toLowerCase(),
+            senderTabId: TAB_SESSION_ID,
+            ts: Date.now()
+          });
+        } catch (e) {
+          finish(null);
+        }
+      });
+    }
 
     // Tangkap hash/query recovery & parameter ?token=... SEBELUM Supabase createClient membersihkan URL
     const PENDING_URL_TOKEN_KEY = 'lulusinasn_pending_url_token';
@@ -2758,7 +2940,7 @@
       window.supabaseClient = db;
       window.dbClient = db;
 
-      // Daftarkan pendeteksi PASSWORD_RECOVERY segera agar event tidak terlewat sebelum DOMContentLoaded selesai
+      // Daftarkan pendeteksi PASSWORD_RECOVERY, SIGNED_IN, & SIGNED_OUT segera agar event lintas-tab tidak terlewat
       if (db && db.auth) {
         db.auth.onAuthStateChange((event, session) => {
           if (event === 'PASSWORD_RECOVERY') {
@@ -2766,6 +2948,13 @@
             recoverySessionEmail = String(session?.user?.email || recoverySessionEmail || '').trim().toLowerCase();
             if (isAppDomReady) {
               openRecoveryNewPasswordModal(recoverySessionEmail);
+            }
+            return;
+          }
+          if (event === 'SIGNED_OUT') {
+            if (isAppDomReady && !store.isAdmin) {
+              const wasLoggedIn = Boolean(getCurrentUser() || store.currentUserId || store.currentUserEmail);
+              handleCrossTabUserLogout({ showNotice: wasLoggedIn });
             }
             return;
           }
@@ -2779,7 +2968,10 @@
             const curUser = getCurrentUser();
             const sessionEmail = String(session.user.email || '').trim().toLowerCase();
             if (isAppDomReady && (!curUser || curUser.email !== sessionEmail)) {
-              syncGoogleAuthSession(session);
+              const isLandingOrAuth =
+                !document.getElementById('view-landing')?.classList.contains('hidden') ||
+                !document.getElementById('view-auth')?.classList.contains('hidden');
+              syncGoogleAuthSession(session, { silentToast: event !== 'SIGNED_IN' || !isLandingOrAuth });
             } else if (isAppDomReady && curUser && curUser.email === sessionEmail && !examSession.active) {
               refreshAllFromSupabase(false);
             }
@@ -2787,6 +2979,178 @@
         });
       }
     }
+
+    // =========================================================================
+    // LISTENER SINKRONISASI LINTAS-TAB (AUTH PESERTA, PANEL ADMIN, & KUNCI UJIAN)
+    // =========================================================================
+    if (authSyncChannel) {
+      authSyncChannel.onmessage = (event) => {
+        const msg = event?.data;
+        if (!msg || typeof msg !== 'object' || msg.senderTabId === TAB_SESSION_ID) return;
+        if (msg.type === 'USER_LOGOUT') {
+          if (!store.isAdmin) {
+            const wasLoggedIn = Boolean(getCurrentUser() || store.currentUserId || store.currentUserEmail);
+            handleCrossTabUserLogout({ showNotice: wasLoggedIn });
+          }
+        } else if (msg.type === 'USER_LOGIN') {
+          if (isAppDomReady && !store.isAdmin && !recoveryEventTriggered) {
+            handleCrossTabUserLogin(msg.email, msg.userId);
+          }
+        }
+      };
+    }
+
+    if (adminSyncChannel) {
+      adminSyncChannel.onmessage = async (event) => {
+        const msg = event?.data;
+        if (!msg || typeof msg !== 'object' || msg.senderTabId === TAB_SESSION_ID) return;
+
+        if (msg.type === 'REQUEST_ADMIN_SESSION') {
+          const activePin = getAdminSessionPin();
+          if (store.isAdmin && activePin) {
+            try {
+              adminSyncChannel.postMessage({
+                type: 'ADMIN_SESSION_GRANT',
+                adminPin: activePin,
+                adminToken: store.adminToken || sessionStorage.getItem('adminToken') || null,
+                targetTabId: msg.senderTabId,
+                senderTabId: TAB_SESSION_ID,
+                ts: Date.now()
+              });
+            } catch (e) {}
+          }
+        } else if (msg.type === 'ADMIN_SESSION_GRANT') {
+          if (msg.targetTabId && msg.targetTabId !== TAB_SESSION_ID) return;
+          if (pendingAdminSessionResolve && msg.adminPin) {
+            pendingAdminSessionResolve({
+              adminPin: String(msg.adminPin).trim(),
+              adminToken: msg.adminToken || null
+            });
+          }
+        } else if (msg.type === 'ADMIN_LOGIN') {
+          if (isAppDomReady && !store.isAdmin && !getCurrentUser() && msg.adminPin) {
+            const cleanPin = String(msg.adminPin).trim();
+            setAdminSessionPin(cleanPin);
+            if (msg.adminToken) {
+              store.adminToken = msg.adminToken;
+              try { sessionStorage.setItem('adminToken', msg.adminToken); } catch (e) {}
+            }
+            store.settings.adminPassword = cleanPin;
+            store.isAdmin = true;
+            store.currentUserId = null;
+            store.currentUserEmail = null;
+            activeAdminMenu = 'overview';
+            appState.adminSoalLoaded = false;
+            try {
+              const adminRes = await loadAdminAllDataViaRpc(cleanPin, false);
+              if (adminRes && adminRes.ok === true) {
+                navigateTo('admin');
+              } else {
+                logoutAdmin(false);
+              }
+            } catch (e) {
+              logoutAdmin(false);
+            }
+          }
+        } else if (msg.type === 'ADMIN_PIN_UPDATED') {
+          if (store.isAdmin && msg.adminPin) {
+            const cleanPin = String(msg.adminPin).trim();
+            setAdminSessionPin(cleanPin);
+            store.settings.adminPassword = cleanPin;
+            syncAppStatePengaturan();
+          }
+        } else if (msg.type === 'ADMIN_LOGOUT') {
+          if (store.isAdmin || getAdminSessionPin()) {
+            logoutAdmin(false);
+            showToast('Sesi Admin telah keluar dari tab lain.');
+          }
+        }
+      };
+    }
+
+    if (examSyncChannel) {
+      examSyncChannel.onmessage = (event) => {
+        const msg = event?.data;
+        if (!msg || typeof msg !== 'object') return;
+        const sender = msg.senderTabId || msg.ownerTabId;
+        if (sender === TAB_SESSION_ID) return;
+
+        const curUser = getCurrentUser();
+        const curUid = String(examSession.userId || curUser?.id || '');
+        const curEmail = String(curUser?.email || store.currentUserEmail || '').trim().toLowerCase();
+        const sameAccount = Boolean(
+          (msg.userId && curUid && String(msg.userId) === curUid) ||
+          (msg.email && curEmail && String(msg.email).trim().toLowerCase() === curEmail)
+        );
+
+        if (msg.type === 'EXAM_LOCK_PING') {
+          if (examSession.active && examSession.viewMode !== 'review' && sameAccount) {
+            const pkgObj = store.packages.find(p => p.id === examSession.pkgId);
+            try {
+              examSyncChannel.postMessage({
+                type: 'EXAM_LOCK_ACTIVE',
+                userId: curUid,
+                email: curEmail,
+                ownerTabId: TAB_SESSION_ID,
+                targetTabId: msg.senderTabId,
+                pkgId: examSession.pkgId || '',
+                pkgName: pkgObj?.name || examSession.pkgId || 'Simulasi CAT',
+                ts: Date.now()
+              });
+            } catch (e) {}
+          }
+        } else if (msg.type === 'EXAM_LOCK_ACTIVE') {
+          if (msg.targetTabId && msg.targetTabId !== TAB_SESSION_ID) return;
+          if (pendingExamPingResolve && sameAccount) {
+            pendingExamPingResolve({
+              ownerTabId: msg.ownerTabId,
+              pkgId: msg.pkgId || '',
+              pkgName: msg.pkgName || ''
+            });
+          }
+        } else if (msg.type === 'EXAM_LOCK_ACQUIRED') {
+          if (examSession.active && examSession.viewMode !== 'review' && sameAccount) {
+            examSession.active = false;
+            examSession.lockOwned = false;
+            clearInterval(examSession.timerInterval);
+            examSession.timerInterval = null;
+            stopExamHeartbeat();
+            closeModal('modal-offline');
+            closeModal('modal-confirm-finish');
+            navigateTo('dashboard');
+            showSessionConflictModal(
+              'Sesi ujian pada tab ini dihentikan otomatis karena akun Anda sedang aktif mengerjakan Try Out di tab lain. Satu akun hanya dapat digunakan mengerjakan ujian pada 1 perangkat/tab dalam waktu bersamaan.',
+              msg.pkgName || ''
+            );
+          }
+        }
+      };
+    }
+
+    // Cadangan lintas-tab melalui window storage event (jika BroadcastChannel tidak tersedia / lintas konteks)
+    window.addEventListener('storage', (ev) => {
+      if (!ev || !ev.key) return;
+      if (ev.key === AUTH_LOGOUT_TS_KEY && ev.newValue) {
+        if (isAppDomReady && !store.isAdmin) {
+          const wasLoggedIn = Boolean(getCurrentUser() || store.currentUserId || store.currentUserEmail);
+          handleCrossTabUserLogout({ showNotice: wasLoggedIn });
+        }
+      } else if (ev.key === AUTH_LOGIN_TS_KEY && ev.newValue) {
+        if (isAppDomReady && !store.isAdmin && !recoveryEventTriggered) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed && parsed.senderTabId !== TAB_SESSION_ID) {
+              handleCrossTabUserLogin(parsed.email, parsed.userId);
+            }
+          } catch (e) {}
+        }
+      } else if (ev.key === ADMIN_LOGOUT_TS_KEY && ev.newValue) {
+        if (isAppDomReady && (store.isAdmin || getAdminSessionPin())) {
+          logoutAdmin(false);
+          showToast('Sesi Admin telah keluar dari tab lain.');
+        }
+      }
+    });
 
     // Template Word (.docx) valid untuk diunduh Admin
     const DOCX_TEMPLATE_BASE64 = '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';
@@ -3283,12 +3647,14 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
     function saveSessionState() {
       try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-          currentUserId: store.currentUserId,
-          currentUserEmail: store.currentUserEmail || null,
-          isAdmin: store.isAdmin,
-          adminToken: store.adminToken || null
-        }));
+        if (store.currentUserId || store.currentUserEmail) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify({
+            currentUserId: store.currentUserId || null,
+            currentUserEmail: store.currentUserEmail || null
+          }));
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
       } catch (e) {}
     }
 
@@ -3299,8 +3665,17 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         const parsed = JSON.parse(raw);
         store.currentUserId = parsed.currentUserId || null;
         store.currentUserEmail = parsed.currentUserEmail ? String(parsed.currentUserEmail).trim().toLowerCase() : null;
-        store.isAdmin = Boolean(parsed.isAdmin);
-        store.adminToken = parsed.adminToken || null;
+      } catch (e) {}
+      // PIN Admin hanya disimpan di sessionStorage (tidak pernah di localStorage)
+      try {
+        const savedAdminPin = getAdminSessionPin();
+        if (savedAdminPin) {
+          store.isAdmin = true;
+          store.adminToken = sessionStorage.getItem('adminToken') || null;
+        } else {
+          store.isAdmin = false;
+          store.adminToken = null;
+        }
       } catch (e) {}
     }
 
@@ -4587,7 +4962,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           throw new Error('Sesi Supabase tidak terbentuk setelah autentikasi Google.');
         }
 
-        await syncGoogleAuthSession(activeSession);
+        await syncGoogleAuthSession(activeSession, { broadcast: true });
       } catch (err) {
         console.error('Google signInWithIdToken error:', err);
         if (isNetworkError(err)) {
@@ -4615,7 +4990,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       }, 180);
     });
 
-    async function syncGoogleAuthSession(session) {
+    async function syncGoogleAuthSession(session, options = {}) {
       if (!session || !session.user || !db || isSyncingGoogleAuth) return false;
       const authUser = session.user;
       const email = String(authUser.email || '').trim().toLowerCase();
@@ -4624,6 +4999,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       // Jangan timpa sesi jika sedang login sebagai Admin atau sedang proses recovery sandi
       if (store.isAdmin || email === ADMIN_EMAIL || recoveryEventTriggered) return false;
 
+      const silentToast = Boolean(options && options.silentToast);
+      const shouldBroadcast = Boolean(options && options.broadcast);
       isSyncingGoogleAuth = true;
       try {
         // Cek tabel `public.peserta` berdasarkan email secara case-insensitive
@@ -4691,8 +5068,13 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
 
         await refreshAllFromSupabase(false);
+        if (shouldBroadcast) {
+          broadcastUserLogin(mapped.email, mapped.id);
+        }
         navigateTo('dashboard');
-        showToast('Berhasil masuk dengan Google sebagai ' + mapped.nama);
+        if (!silentToast) {
+          showToast('Berhasil masuk sebagai ' + mapped.nama);
+        }
 
         // Jika peserta login Google baru belum melengkapi profil atau kata sandi emailnya, wajib buka modal Lengkapi Profil & Kata Sandi
         if (isGoogleProfileIncomplete(mapped)) {
@@ -4703,8 +5085,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         console.error('Sync Google OAuth session error:', err);
         if (isNetworkError(err)) {
           showGlobalOfflineOverlay(true);
-        } else {
-          showToast('Gagal menyinkronkan akun Google: ' + (err.message || err));
+        } else if (!silentToast) {
+          showToast('Gagal menyinkronkan akun: ' + (err.message || err));
         }
         return false;
       } finally {
@@ -4781,6 +5163,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         e.target.reset();
         showToast('Akun berhasil dibuat! Selamat datang, ' + nama);
         await refreshAllFromSupabase(false);
+        broadcastUserLogin(mapped.email, mapped.id);
         navigateTo('dashboard');
       } catch (err) {
         console.error('Register error:', err);
@@ -4862,7 +5245,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           store.currentUserEmail = null;
           activeAdminMenu = 'overview';
 
-          // Opsional: minta token HMAC Vercel /api/verify-admin untuk fitur AI Generator (non-blocking)
+          // Opsional: minta token HMAC Vercel /api/verify-admin untuk fitur AI Generator (non-blocking, simpan HANYA di sessionStorage)
           fetch('/api/verify-admin', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -4873,13 +5256,12 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
               if (tokData.ok && tokData.adminToken) {
                 store.adminToken = tokData.adminToken;
                 sessionStorage.setItem('adminToken', tokData.adminToken);
-                localStorage.setItem('adminToken', tokData.adminToken);
-                saveSessionState();
               }
             }
           }).catch(() => {});
 
           saveSessionState();
+          broadcastAdminLogin(cleanPin, store.adminToken);
           e.target.reset();
           showToast('Login Admin berhasil.');
           navigateTo('admin');
@@ -4951,6 +5333,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         saveSessionState();
         e.target.reset();
         await refreshAllFromSupabase(false);
+        broadcastUserLogin(mapped.email, mapped.id);
         showToast('Berhasil masuk sebagai ' + mapped.nama);
         navigateTo('dashboard');
       } catch (err) {
@@ -5477,32 +5860,168 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
     }
 
+    function clearParticipantStorageCaches(userId = null) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      try { localStorage.removeItem(ANSWERS_CACHE_KEY); } catch (e) {}
+      try { localStorage.removeItem(ACTIVE_EXAM_STORAGE_KEY); } catch (e) {}
+      if (userId) {
+        try { localStorage.removeItem(getActiveExamStorageKeyForUser(userId)); } catch (e) {}
+      }
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(ACTIVE_EXAM_STORAGE_KEY + '_')) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch (e) {}
+      try { sessionStorage.removeItem('lulusinasn_active_exam_backup'); } catch (e) {}
+      try { sessionStorage.removeItem(PENDING_URL_TOKEN_KEY); } catch (e) {}
+    }
+
+    async function handleCrossTabUserLogout(options = {}) {
+      if (isProcessingCrossTabLogout) return;
+      isProcessingCrossTabLogout = true;
+      try {
+        const activeUser = getCurrentUser();
+        const hadLock = Boolean(examSession.lockOwned);
+        const uid = activeUser?.id || examSession.userId || store.currentUserId || null;
+
+        examSession.active = false;
+        examSession.viewMode = null;
+        examSession.lockOwned = false;
+        if (examSession.timerInterval) {
+          clearInterval(examSession.timerInterval);
+          examSession.timerInterval = null;
+        }
+        stopExamHeartbeat();
+
+        if (hadLock && uid) {
+          await releaseExamSessionLock(uid);
+        }
+
+        [
+          'modal-confirm-finish',
+          'modal-offline',
+          'modal-tatatertib',
+          'modal-scorecard',
+          'modal-akun',
+          'modal-complete-google-profile',
+          'modal-session-conflict'
+        ].forEach(id => closeModal(id));
+
+        store.currentUserId = null;
+        store.currentUserEmail = null;
+        store.users = [];
+        store.tokens = [];
+        store.questions = [];
+        store.history = [];
+        appState.tokens = [];
+        appState.currentUser = null;
+        googleGsiInitialized = false;
+
+        clearParticipantStorageCaches(uid);
+        saveSessionState();
+
+        navigateTo('landing');
+        if (options && options.showNotice) {
+          showToast('Anda telah keluar dari akun di tab lain.');
+        }
+      } finally {
+        setTimeout(() => { isProcessingCrossTabLogout = false; }, 250);
+      }
+    }
+
+    async function handleCrossTabUserLogin(email = '', userId = null) {
+      if (isProcessingCrossTabLogin || store.isAdmin || recoveryEventTriggered || !db) return;
+      const curUser = getCurrentUser();
+      const targetEmail = String(email || '').trim().toLowerCase();
+      if (curUser && targetEmail && curUser.email === targetEmail) {
+        const isOnLandingOrAuth =
+          !document.getElementById('view-landing')?.classList.contains('hidden') ||
+          !document.getElementById('view-auth')?.classList.contains('hidden');
+        if (isOnLandingOrAuth) {
+          navigateTo('dashboard');
+        }
+        return;
+      }
+
+      isProcessingCrossTabLogin = true;
+      try {
+        if (db.auth) {
+          const { data: sessRes } = await db.auth.getSession();
+          if (sessRes?.session?.user) {
+            await syncGoogleAuthSession(sessRes.session, { silentToast: true, broadcast: false });
+            return;
+          }
+        }
+        if (targetEmail || userId) {
+          const singleRow = await fetchSinglePesertaProfile(targetEmail, userId);
+          if (singleRow) {
+            const mapped = mapUserRow(singleRow);
+            store.users = [mapped];
+            store.currentUserId = mapped.id;
+            store.currentUserEmail = mapped.email;
+            store.isAdmin = false;
+            saveSessionState();
+            await refreshAllFromSupabase(false);
+            navigateTo('dashboard');
+          }
+        }
+      } catch (err) {
+        console.warn('Cross-tab user login sync notice:', err);
+      } finally {
+        isProcessingCrossTabLogin = false;
+      }
+    }
+
     async function logoutUser() {
-      const activeUser = getCurrentUser();
-      examSession.active = false;
-      clearInterval(examSession.timerInterval);
-      stopExamHeartbeat();
-      if (activeUser) {
-        clearActiveExamSession(activeUser.id);
-        await releaseExamSessionLock(activeUser.id);
+      isProcessingCrossTabLogout = true;
+      try {
+        const activeUser = getCurrentUser();
+        const uid = activeUser?.id || examSession.userId || store.currentUserId || null;
+
+        // 1. Hentikan seluruh interval timer ujian & heartbeat
+        examSession.active = false;
+        examSession.viewMode = null;
+        if (examSession.timerInterval) {
+          clearInterval(examSession.timerInterval);
+          examSession.timerInterval = null;
+        }
+        stopExamHeartbeat();
+
+        if (uid) {
+          clearActiveExamSession(uid);
+          await releaseExamSessionLock(uid);
+        }
+
+        // 2. Bersihkan state memori & seluruh cache peserta di localStorage dan sessionStorage
+        store.currentUserId = null;
+        store.currentUserEmail = null;
+        store.users = [];
+        store.tokens = [];
+        store.questions = [];
+        store.history = [];
+        appState.tokens = [];
+        appState.currentUser = null;
+        clearParticipantStorageCaches(uid);
+        saveSessionState();
+
+        // 3. Akhiri sesi Supabase Auth
+        if (db && db.auth) {
+          try { await db.auth.signOut(); } catch (e) {}
+        }
+        if (window.google?.accounts?.id) {
+          try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
+        }
+        googleGsiInitialized = false;
+
+        // 4. Kirim sinyal logout ke seluruh tab lain melalui BroadcastChannel & storage fallback
+        broadcastUserLogout();
+        navigateTo('landing');
+      } finally {
+        setTimeout(() => { isProcessingCrossTabLogout = false; }, 300);
       }
-      store.currentUserId = null;
-      store.currentUserEmail = null;
-      store.users = [];
-      store.tokens = [];
-      store.questions = [];
-      store.history = [];
-      appState.tokens = [];
-      appState.currentUser = null;
-      saveSessionState();
-      if (db && db.auth) {
-        try { await db.auth.signOut(); } catch (e) {}
-      }
-      if (window.google?.accounts?.id) {
-        try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
-      }
-      googleGsiInitialized = false;
-      navigateTo('landing');
     }
 
     function renderDashboardPeserta() {
@@ -6143,6 +6662,17 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     async function checkAndAcquireExamSessionLock(user, pkg, acquireNow = false) {
       if (!user || !db) return { allowed: true };
       try {
+        // 1. Cek cepat lintas-tab di browser yang sama melalui BroadcastChannel('lulusinasn_exam_sync')
+        const activeOtherTab = await checkOtherTabActiveExamViaChannel(user, 180);
+        if (activeOtherTab && activeOtherTab.ownerTabId && activeOtherTab.ownerTabId !== TAB_SESSION_ID) {
+          return {
+            allowed: false,
+            activePaket: activeOtherTab.pkgName || activeOtherTab.pkgId || '',
+            reason: EXAM_SESSION_CONFLICT_MSG
+          };
+        }
+
+        // 2. Cek kunci sesi tunggal di database Supabase (lintas-perangkat & lintas-browser)
         const { data: lockRow, error: readErr } = await db
           .from('peserta')
           .select('active_exam_session_id, active_exam_heartbeat, active_exam_paket')
@@ -6181,6 +6711,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
             user.activeExamHeartbeat = nowIso;
             user.activeExamPaket = paketLabel;
             examSession.lockOwned = true;
+            broadcastExamLockAcquired(user, pkg);
           }
         }
         return { allowed: true };
@@ -6279,6 +6810,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           u.activeExamHeartbeat = null;
           u.activeExamPaket = null;
         }
+        broadcastExamLockReleased(uid);
       } catch (relErr) {
         console.warn('Release exam session lock warning:', relErr);
       }
@@ -6423,6 +6955,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const uid = examSession.userId || user?.id || 'guest';
       const payload = {
         userId: uid,
+        tabSessionId: TAB_SESSION_ID,
         pkgId: examSession.pkgId,
         questionOrder: examSession.questions.map(q => String(q.id)),
         optionOrderMap: examSession.optionOrderMap || {},
@@ -6562,7 +7095,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       if (window.lucide) lucide.createIcons();
     }
 
-    async function resumeSavedExamSession(saved) {
+    async function resumeSavedExamSession(saved, options = {}) {
       const user = getCurrentUser();
       if (!user || !saved || !saved.pkgId) return false;
       const pkg = store.packages.find(p => p.id === saved.pkgId);
@@ -6583,6 +7116,16 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         }
       }
 
+      // Pastikan sesi tidak sedang dikuasai tab/perangkat lain SEBELUM memuat soal / melanjutkan sesi tersimpan
+      const lockRes = await checkAndAcquireExamSessionLock(user, pkg, true);
+      if (!lockRes.allowed) {
+        // Jangan hapus cache ujian aktif milik tab lain yang sedang mengerjakan!
+        if (!options || !options.silentOnConflict) {
+          showSessionConflictModal(lockRes.reason, lockRes.activePaket);
+        }
+        return false;
+      }
+
       // Muat butir soal HANYA untuk paket yang sedang dilanjutkan (on-demand)
       let pkgQuestions = [];
       try {
@@ -6593,14 +7136,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
       if (pkgQuestions.length === 0) {
         clearActiveExamSession(user.id);
-        return false;
-      }
-
-      // Pastikan sesi tidak sedang dikuasai tab/perangkat lain sebelum melanjutkan sesi tersimpan
-      const lockRes = await checkAndAcquireExamSessionLock(user, pkg, true);
-      if (!lockRes.allowed) {
-        clearActiveExamSession(user.id);
-        showSessionConflictModal(lockRes.reason, lockRes.activePaket);
+        await releaseExamSessionLock(user.id);
         return false;
       }
 
@@ -7570,6 +8106,25 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         return;
       }
 
+      const user = getCurrentUser();
+      if (!user) {
+        navigateTo('auth');
+        return;
+      }
+
+      // Validasi paket_terbuka langsung dari Supabase sebelum membuka pembahasan paket berbayar
+      const pkg = store.packages.find(p => p.id === h.pkgId);
+      if (pkg && !pkg.free) {
+        await refreshCurrentUserPaketTerbukaFromDb(user);
+        const latestUnlocked = getUnlockedPackagesForUser(user);
+        if (!latestUnlocked.includes(pkg.id)) {
+          renderDashboardPeserta();
+          showToast(`Pembahasan "${pkg.name}" terkunci atau token telah dicabut oleh Admin. Silakan aktifkan token untuk mengaksesnya kembali.`);
+          switchPesertaSection('beli');
+          return;
+        }
+      }
+
       // Muat soal HANYA untuk paket riwayat yang dipilih (on-demand, bukan di halaman awal)
       let pkgQuestions = store.questions.filter(q => q.pkgId === h.pkgId);
       if (pkgQuestions.length === 0 && db) {
@@ -7591,8 +8146,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         pkgQuestions.sort((a, b) => (subOrder[a.subtes] || 9) - (subOrder[b.subtes] || 9));
       }
 
-      const user = getCurrentUser();
-      if (user) document.getElementById('exam-header-username').textContent = user.nama;
+      document.getElementById('exam-header-username').textContent = user.nama;
       document.getElementById('exam-package-label').textContent = h.pkgName;
 
       navigateTo('exam');
@@ -7722,7 +8276,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       renderAdminWorkspace(activeAdminMenu);
     }
 
-    function logoutAdmin() {
+    function logoutAdmin(shouldBroadcast = true) {
       store.isAdmin = false;
       store.adminToken = null;
       store.users = [];
@@ -7740,9 +8294,12 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       store.settings.adminPassword = '';
       store.settings.geminiApiKey = '';
       clearAdminSessionPin();
-      sessionStorage.removeItem('adminToken');
-      localStorage.removeItem('adminToken');
+      try { sessionStorage.removeItem('adminToken'); } catch (e) {}
+      try { localStorage.removeItem('adminToken'); } catch (e) {}
       saveSessionState();
+      if (shouldBroadcast) {
+        broadcastAdminLogout();
+      }
       navigateTo('landing');
     }
 
@@ -10899,6 +11456,7 @@ Keluarkan HANYA JSON valid dengan format persis:
 
         // Perbarui PIN sesi di sessionStorage segera setelah perubahan PIN berhasil
         setAdminSessionPin(adminPassword);
+        broadcastAdminPinUpdated(adminPassword);
 
         // Sinkronisasi tambahan non-fatal (untuk kompatibilitas key-value settings & app_settings)
         try {
@@ -11033,6 +11591,7 @@ Keluarkan HANYA JSON valid dengan format persis:
 
         // Perbarui PIN sesi admin di sessionStorage agar pemanggilan RPC berikutnya tetap valid
         setAdminSessionPin(adminPassword);
+        broadcastAdminPinUpdated(adminPassword);
 
         // 2. Sinkronisasi tambahan non-fatal ke tabel key-value `settings` & `app_settings`
         const effectiveSatuan = (discountSatuan > 0 && discountSatuan < priceSatuan) ? discountSatuan : priceSatuan;
@@ -11235,14 +11794,28 @@ Keluarkan HANYA JSON valid dengan format persis:
       }
     }
 
-    window.addEventListener('DOMContentLoaded', async () => {
+    async function initApp() {
       loadSessionState();
       loadLocalSettingsCache();
-      await refreshAllFromSupabase(false);
 
-      // Pendeteksi Sesi Google OAuth & PASSWORD_RECOVERY Supabase (hash/query/event)
+      // 1. Sinkronisasi tab Panel Admin lintas-tab (minta adminPin ke tab Admin aktif via BroadcastChannel, simpan HANYA di sessionStorage)
+      if (!getAdminSessionPin()) {
+        const grantedAdmin = await requestAdminPinFromOtherTabs(220);
+        if (grantedAdmin && grantedAdmin.adminPin) {
+          setAdminSessionPin(grantedAdmin.adminPin);
+          if (grantedAdmin.adminToken) {
+            store.adminToken = grantedAdmin.adminToken;
+            try { sessionStorage.setItem('adminToken', grantedAdmin.adminToken); } catch (e) {}
+          }
+          store.settings.adminPassword = grantedAdmin.adminPin;
+          store.isAdmin = true;
+          store.currentUserId = null;
+          store.currentUserEmail = null;
+        }
+      }
+
       isAppDomReady = true;
-      let handledGoogleSession = false;
+      let handledAuthSession = false;
       const isRecoveryUrl = Boolean(
         recoveryEventTriggered ||
         INITIAL_IS_RECOVERY ||
@@ -11250,35 +11823,53 @@ Keluarkan HANYA JSON valid dengan format persis:
         /type=recovery/i.test(window.location.search || '')
       );
 
-      if (db && db.auth) {
+      // 2. Wajib tunggu hasil supabase.auth.getSession() TERLEBIH DAHULU sebelum memutuskan render Landing vs Dashboard Peserta
+      let initialAuthSession = null;
+      if (db && db.auth && !store.isAdmin) {
         try {
           const { data } = await db.auth.getSession();
-          if (INITIAL_RECOVERY_ERROR && !data?.session) {
-            try { window.history.replaceState(null, '', '/'); } catch (e) {}
-            openAuthView('login');
-            showToast('Tautan reset kata sandi sudah kedaluwarsa atau tidak valid. Silakan kirim ulang tautan pemulihan.');
-            openForgotModal();
-          } else if (isRecoveryUrl) {
-            const recEmail = String(data?.session?.user?.email || recoverySessionEmail || '').trim().toLowerCase();
-            openAuthView('login');
-            openRecoveryNewPasswordModal(recEmail);
-          } else if (data && data.session && data.session.user && !store.isAdmin) {
-            handledGoogleSession = await syncGoogleAuthSession(data.session);
-          }
+          initialAuthSession = data?.session || null;
         } catch (authErr) {
           console.warn('Supabase getSession notice:', authErr);
         }
       }
 
-      if (!handledGoogleSession && !isRecoveryUrl && !INITIAL_RECOVERY_ERROR) {
+      if (store.isAdmin) {
+        await refreshAllFromSupabase(false);
         if (store.isAdmin) {
           navigateTo('admin');
-        } else if (getCurrentUser()) {
+        } else {
+          navigateTo('landing');
+        }
+      } else if (INITIAL_RECOVERY_ERROR && !initialAuthSession) {
+        await refreshAllFromSupabase(false);
+        try { window.history.replaceState(null, '', '/'); } catch (e) {}
+        openAuthView('login');
+        showToast('Tautan reset kata sandi sudah kedaluwarsa atau tidak valid. Silakan kirim ulang tautan pemulihan.');
+        openForgotModal();
+      } else if (isRecoveryUrl) {
+        await refreshAllFromSupabase(false);
+        const recEmail = String(initialAuthSession?.user?.email || recoverySessionEmail || '').trim().toLowerCase();
+        openAuthView('login');
+        openRecoveryNewPasswordModal(recEmail);
+      } else if (initialAuthSession && initialAuthSession.user) {
+        // Sesi Supabase Auth aktif (termasuk saat membuka Tab 2): langsung tarik profil terbaru dari `peserta` & buka Dashboard Peserta
+        handledAuthSession = await syncGoogleAuthSession(initialAuthSession, { silentToast: true, broadcast: false });
+        if (!handledAuthSession) {
+          await refreshAllFromSupabase(false);
+        }
+      } else {
+        // Tidak ada sesi Supabase Auth aktif: muat pengaturan publik & cek sesi peserta lokal bila ada
+        await refreshAllFromSupabase(false);
+      }
+
+      if (!store.isAdmin && !handledAuthSession && !isRecoveryUrl && !INITIAL_RECOVERY_ERROR) {
+        if (getCurrentUser()) {
           navigateTo('dashboard');
         } else {
-          // Jika user sebelumnya terhapus dari database, bersihkan sesi lokal
-          if (store.currentUserId) {
+          if (store.currentUserId || store.currentUserEmail) {
             store.currentUserId = null;
+            store.currentUserEmail = null;
             saveSessionState();
           }
           if (pendingUrlToken) {
@@ -11290,13 +11881,21 @@ Keluarkan HANYA JSON valid dengan format persis:
         }
       }
 
-      // Jika peserta (baik login biasa maupun Google OAuth) me-refresh halaman saat ujian berlangsung,
-      // pulihkan otomatis sesi ujian dengan urutan soal & opsi acak yang sama sampai ujian disubmit.
+      // 3. Pemulihan sesi ujian bila tab ini di-refresh saat ujian berlangsung
+      // (Jika Tab 1 sedang mengerjakan ujian dan pengguna membuka Tab 2, Tab 2 tetap di Dashboard tanpa menghapus cache ujian Tab 1)
       const activeUserAfterInit = getCurrentUser();
       if (!store.isAdmin && activeUserAfterInit && !isRecoveryUrl) {
         const savedExam = loadActiveExamSession(activeUserAfterInit.id);
         if (savedExam) {
-          await resumeSavedExamSession(savedExam);
+          const isSameTab = !savedExam.tabSessionId || savedExam.tabSessionId === TAB_SESSION_ID;
+          if (isSameTab) {
+            await resumeSavedExamSession(savedExam, { silentOnConflict: true });
+          } else {
+            const otherTabBusy = await checkOtherTabActiveExamViaChannel(activeUserAfterInit, 160);
+            if (!otherTabBusy) {
+              await resumeSavedExamSession(savedExam, { silentOnConflict: true });
+            }
+          }
         }
       }
 
@@ -11328,7 +11927,9 @@ Keluarkan HANYA JSON valid dengan format persis:
       if (!navigator.onLine) {
         showGlobalOfflineOverlay(true);
       }
-    });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>

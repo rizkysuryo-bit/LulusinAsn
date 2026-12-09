@@ -2612,7 +2612,8 @@
     const SUPABASE_URL = 'https://bgatryahknatngslgupn.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_E9i-s-nOmDnnsqY24o53zw_v-Jr-u41';
     const ADMIN_EMAIL = 'admin@lulusinasn.id';
-    const SESSION_KEY = 'lulusinasn_session_v1';
+    const SESSION_KEY = 'lulusinasn_user_session';
+    const LEGACY_SESSION_KEY = 'lulusinasn_session_v1';
     const SETTINGS_CACHE_KEY = 'lulusinasn_settings_cache_v1';
     const USER_UNLOCKED_CACHE_KEY = 'lulusinasn_user_paket_terbuka_v1';
     const ANSWERS_CACHE_KEY = 'lulusinasn_review_answers_v1';
@@ -3611,8 +3612,8 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
     // =========================================================================
     // UTILITAS KEAMANAN, FORMAT & SESI
     // =========================================================================
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -3633,22 +3634,33 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (store.currentUserId || store.currentUserEmail) {
           localStorage.setItem(SESSION_KEY, JSON.stringify({
             currentUserId: store.currentUserId || null,
-            currentUserEmail: store.currentUserEmail || null
+            currentUserEmail: store.currentUserEmail || null,
+            email: store.currentUserEmail || null
           }));
         } else {
           localStorage.removeItem(SESSION_KEY);
         }
+        localStorage.removeItem(LEGACY_SESSION_KEY);
       } catch (e) {}
     }
 
     function loadSessionState() {
+      let hasLocalUserSession = false;
+      let localEmail = '';
+      let localUserId = null;
       try {
-        const raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        store.currentUserId = parsed.currentUserId || null;
-        store.currentUserEmail = parsed.currentUserEmail ? String(parsed.currentUserEmail).trim().toLowerCase() : null;
-      } catch (e) {}
+        const raw = localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESSION_KEY);
+        if (raw) {
+          hasLocalUserSession = true;
+          const parsed = JSON.parse(raw);
+          localUserId = parsed?.currentUserId || parsed?.id || null;
+          localEmail = String(parsed?.currentUserEmail || parsed?.email || '').trim().toLowerCase();
+          store.currentUserId = localUserId;
+          store.currentUserEmail = localEmail || null;
+        }
+      } catch (e) {
+        hasLocalUserSession = Boolean(localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESSION_KEY));
+      }
       // PIN Admin hanya disimpan di sessionStorage (tidak pernah di localStorage)
       try {
         const savedAdminPin = getAdminSessionPin();
@@ -3660,6 +3672,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
           store.adminToken = null;
         }
       } catch (e) {}
+      return { hasLocalUserSession, localEmail, localUserId };
     }
 
     function getCachedReviewAnswers(historyId) {
@@ -5136,6 +5149,17 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
 
         if (insErr) throw insErr;
 
+        // Buat juga sesi Supabase Auth (JWT) agar validasi silang localStorage selalu cocok saat muat ulang
+        if (db.auth) {
+          try {
+            await db.auth.signUp({
+              email,
+              password,
+              options: { data: { full_name: nama } }
+            });
+          } catch (authSignUpErr) {}
+        }
+
         const mapped = mapUserRow(inserted);
         store.users = [mapped];
         store.currentUserId = mapped.id;
@@ -5284,22 +5308,36 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         let foundRow = (candidateRow && String(candidateRow.password || '') === password) ? candidateRow : null;
 
         // Sinkronisasi & fallback verifikasi via Supabase Auth (Email + Password)
-        if (db.auth && identifier.includes('@')) {
+        let hasValidJwtSession = false;
+        if (db.auth && (identifier.includes('@') || foundRow?.email)) {
+          const authEmail = identifier.includes('@') ? identifier : String(foundRow?.email || '').trim().toLowerCase();
           try {
             const { data: authSignIn, error: authSignInErr } = await db.auth.signInWithPassword({
-              email: identifier,
+              email: authEmail,
               password
             });
-            if (!authSignInErr && authSignIn?.user && !foundRow) {
-              const byEmail = candidateRow || await fetchSinglePesertaProfile(identifier, null);
-              if (byEmail) {
-                foundRow = byEmail;
-                // Sinkronkan kolom password di public.peserta agar konsisten
-                await db.from('peserta').update({ password }).eq('id', byEmail.id);
+            if (!authSignInErr && authSignIn?.user) {
+              hasValidJwtSession = true;
+              if (!foundRow) {
+                const byEmail = candidateRow || await fetchSinglePesertaProfile(authEmail, null);
+                if (byEmail) {
+                  foundRow = byEmail;
+                  // Sinkronkan kolom password di public.peserta agar konsisten
+                  await db.from('peserta').update({ password }).eq('id', byEmail.id);
+                }
               }
             }
           } catch (authLoginErr) {
             // Biarkan verifikasi tabel peserta tetap berjalan untuk akun lama tanpa entri auth.users
+          }
+          if (!hasValidJwtSession && foundRow && authEmail) {
+            try {
+              await db.auth.signUp({
+                email: authEmail,
+                password,
+                options: { data: { full_name: foundRow.nama_lengkap || '' } }
+              });
+            } catch (syncSignUpErr) {}
           }
         }
 
@@ -5845,6 +5883,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
     function clearParticipantStorageCaches(userId = null) {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      try { localStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) {}
       try { localStorage.removeItem(ANSWERS_CACHE_KEY); } catch (e) {}
       try { localStorage.removeItem(ACTIVE_EXAM_STORAGE_KEY); } catch (e) {}
       if (userId) {
@@ -10361,7 +10400,7 @@ Keluarkan HANYA JSON valid dengan format persis:
             <td class="py-3.5 px-4">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 font-mono text-[11px]">
                 <span>${isShown ? escapeHtml(u.password) : '••••••••'}</span>
-                <button type="button" onclick="toggleAdminUserPass('${escapeHtml(u.id)}')" class="text-slate-400 hover:text-[#0F172A]">
+                <button type="button" data-uid="${escapeHtml(u.id)}" onclick="toggleAdminUserPass(this.dataset.uid)" class="text-slate-400 hover:text-[#0F172A]">
                   <i data-lucide="${isShown ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -10375,13 +10414,13 @@ Keluarkan HANYA JSON valid dengan format persis:
             <td class="py-3.5 px-4 font-mono font-bold text-[#F43F5E]">${escapeHtml(u.activeToken || '-')}</td>
             <td class="py-3.5 px-4 text-right">
               <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
-                <button type="button" onclick="quickGrantTokenToUser('${escapeHtml(u.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
+                <button type="button" data-uid="${escapeHtml(u.id)}" onclick="quickGrantTokenToUser(this.dataset.uid)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 transition">
                   Beri Token
                 </button>
-                <button type="button" onclick="openAdminResetPasswordModal('${escapeHtml(u.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] transition">
+                <button type="button" data-uid="${escapeHtml(u.id)}" onclick="openAdminResetPasswordModal(this.dataset.uid)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] transition">
                   Reset Sandi
                 </button>
-                <button type="button" onclick="promptDeleteUser('${escapeHtml(u.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 transition">
+                <button type="button" data-uid="${escapeHtml(u.id)}" onclick="promptDeleteUser(this.dataset.uid)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 transition">
                   Hapus
                 </button>
               </div>
@@ -10816,11 +10855,11 @@ Keluarkan HANYA JSON valid dengan format persis:
             </td>
             <td class="py-3.5 px-4 text-right">
               <div class="inline-flex items-center justify-end gap-1.5">
-                <button type="button" onclick="sendTokenWhatsapp('${safeCode}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
+                <button type="button" data-token="${safeCode}" onclick="sendTokenWhatsapp(this.dataset.token)" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
                   <i data-lucide="send" class="w-3 h-3 text-[#F43F5E]"></i>
                   <span>Kirim WA</span>
                 </button>
-                <button type="button" onclick="deleteAdminToken('${safeCode}', this)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition disabled:opacity-60 disabled:cursor-not-allowed" title="Hapus token">
+                <button type="button" data-token="${safeCode}" onclick="deleteAdminToken(this.dataset.token, this)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#FECDD3] hover:bg-rose-100 inline-flex items-center gap-1 transition disabled:opacity-60 disabled:cursor-not-allowed" title="Hapus token">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                   <span>Hapus</span>
                 </button>
@@ -11778,7 +11817,7 @@ Keluarkan HANYA JSON valid dengan format persis:
     }
 
     async function initApp() {
-      loadSessionState();
+      const localSessionInfo = loadSessionState();
       loadLocalSettingsCache();
 
       // 1. Sinkronisasi tab Panel Admin lintas-tab (minta adminPin ke tab Admin aktif via BroadcastChannel, simpan HANYA di sessionStorage)
@@ -11799,6 +11838,7 @@ Keluarkan HANYA JSON valid dengan format persis:
 
       isAppDomReady = true;
       let handledAuthSession = false;
+      let sessionRejectedByJwtCheck = false;
       const isRecoveryUrl = Boolean(
         recoveryEventTriggered ||
         INITIAL_IS_RECOVERY ||
@@ -11814,6 +11854,22 @@ Keluarkan HANYA JSON valid dengan format persis:
           initialAuthSession = data?.session || null;
         } catch (authErr) {
           console.warn('Supabase getSession notice:', authErr);
+        }
+      }
+
+      // 2B. Validasi silang lulusinasn_user_session di localStorage dengan JWT Supabase Auth (anti-manipulasi DevTools)
+      if (!store.isAdmin && !isRecoveryUrl && !INITIAL_RECOVERY_ERROR && localSessionInfo && localSessionInfo.hasLocalUserSession) {
+        const jwtEmail = String(initialAuthSession?.user?.email || '').trim().toLowerCase();
+        const localEmail = String(localSessionInfo.localEmail || store.currentUserEmail || '').trim().toLowerCase();
+        if (!initialAuthSession?.user || !jwtEmail || (localEmail && jwtEmail !== localEmail)) {
+          sessionRejectedByJwtCheck = true;
+          store.currentUserId = null;
+          store.currentUserEmail = null;
+          store.users = [];
+          store.history = [];
+          appState.currentUser = null;
+          clearParticipantStorageCaches(localSessionInfo.localUserId);
+          saveSessionState();
         }
       }
 
@@ -11835,6 +11891,10 @@ Keluarkan HANYA JSON valid dengan format persis:
         const recEmail = String(initialAuthSession?.user?.email || recoverySessionEmail || '').trim().toLowerCase();
         openAuthView('login');
         openRecoveryNewPasswordModal(recEmail);
+      } else if (sessionRejectedByJwtCheck) {
+        // Sesi localStorage tidak cocok dengan JWT Supabase Auth: muat data publik & paksa kembali ke Halaman Awal
+        await refreshAllFromSupabase(false);
+        navigateTo('landing');
       } else if (initialAuthSession && initialAuthSession.user) {
         // Sesi Supabase Auth aktif (termasuk saat membuka Tab 2): langsung tarik profil terbaru dari `peserta` & buka Dashboard Peserta
         handledAuthSession = await syncGoogleAuthSession(initialAuthSession, { silentToast: true, broadcast: false });
@@ -11842,11 +11902,14 @@ Keluarkan HANYA JSON valid dengan format persis:
           await refreshAllFromSupabase(false);
         }
       } else {
-        // Tidak ada sesi Supabase Auth aktif: muat pengaturan publik & cek sesi peserta lokal bila ada
+        // Tidak ada sesi Supabase Auth aktif: muat pengaturan publik & tampilkan Halaman Awal
+        store.currentUserId = null;
+        store.currentUserEmail = null;
+        saveSessionState();
         await refreshAllFromSupabase(false);
       }
 
-      if (!store.isAdmin && !handledAuthSession && !isRecoveryUrl && !INITIAL_RECOVERY_ERROR) {
+      if (!store.isAdmin && !handledAuthSession && !sessionRejectedByJwtCheck && !isRecoveryUrl && !INITIAL_RECOVERY_ERROR) {
         if (getCurrentUser()) {
           navigateTo('dashboard');
         } else {

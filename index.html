@@ -2895,6 +2895,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       landing: { ...DEFAULT_LANDING_CONFIG },
       bank_soal: [],
       bankSoalSummary: [],
+      bankSoalCount: 0,
       tokens: [],
       adminSoalLoaded: false,
       adminSoalCount: 0,
@@ -2919,6 +2920,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       });
       appState.bank_soal = list;
       appState.bankSoalSummary = summary;
+      appState.bankSoalCount = list.length;
       appState.adminSoalCount = list.length;
       return summary;
     }
@@ -3756,9 +3758,14 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
       // 2. Hitung total soal dari bank_soal_count atau penjumlahan bank_soal_summary
       const summarySum = appState.bankSoalSummary.reduce((acc, r) => acc + Number(r.jumlah || 0), 0);
       if (rpcData.bank_soal_count !== undefined && rpcData.bank_soal_count !== null && !isNaN(Number(rpcData.bank_soal_count))) {
-        appState.adminSoalCount = Number(rpcData.bank_soal_count);
+        appState.bankSoalCount = Number(rpcData.bank_soal_count);
+        appState.adminSoalCount = appState.bankSoalCount;
       } else if (summarySum > 0) {
+        appState.bankSoalCount = summarySum;
         appState.adminSoalCount = summarySum;
+      } else if (Array.isArray(rpcData.bank_soal_summary)) {
+        appState.bankSoalCount = 0;
+        appState.adminSoalCount = 0;
       }
 
       // 3. HANYA tandai adminSoalLoaded = true bila p_include_soal: true ATAU array bank_soal benar-benar berisi soal
@@ -3871,7 +3878,7 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         if (res && (res.ok === true || res.success === true)) {
           return res;
         }
-        lastErrMsg = (res && (res.error || res.message || res.pesan)) || lastErrMsg;
+        lastErrMsg = (res && (res.pesan || res.error || res.message)) || lastErrMsg;
         const lowerErr = String(lastErrMsg).toLowerCase();
         const isUnknownAction =
           lowerErr.includes('aksi') ||
@@ -3883,6 +3890,44 @@ Mohon informasi pembayaran dan aktivasi token. Terima kasih.`;
         }
       }
       throw new Error(lastErrMsg);
+    }
+
+    async function applyAdminSoalMutationResult(rpcRes, adminPin = null) {
+      const res = Array.isArray(rpcRes) ? rpcRes[0] : rpcRes;
+      if (!res || res.ok !== true) {
+        throw new Error((res && (res.pesan || res.error || res.message)) || 'Gagal memproses perubahan bank soal di server.');
+      }
+
+      const rawSummary = Array.isArray(res.bank_soal_summary) ? res.bank_soal_summary : null;
+      if (rawSummary) {
+        appState.bankSoalSummary = rawSummary.map(row => ({
+          paket_id: String(row.paket_id ?? row.pkgId ?? '').trim().toLowerCase(),
+          subtes: normalizeSubtes(row),
+          jumlah: Number(row.jumlah ?? row.count ?? 0) || 0
+        }));
+      }
+
+      const summarySum = (appState.bankSoalSummary || []).reduce((acc, r) => acc + Number(r.jumlah || 0), 0);
+      const nextCount = (res.bank_soal_count !== undefined && res.bank_soal_count !== null && !isNaN(Number(res.bank_soal_count)))
+        ? Number(res.bank_soal_count)
+        : summarySum;
+      appState.bankSoalCount = nextCount;
+      appState.adminSoalCount = nextCount;
+
+      if (appState.adminSoalLoaded === true) {
+        const pinToUse = String(adminPin || getAdminSessionPin() || '').trim();
+        if (pinToUse) {
+          await loadAdminAllDataViaRpc(pinToUse, true);
+        }
+      }
+
+      syncAppStatePengaturan();
+      renderAdminWorkspace();
+      const previewModal = document.getElementById('modal-preview-questions');
+      if (previewModal && !previewModal.classList.contains('hidden')) {
+        renderBankPreviewModal();
+      }
+      return res;
     }
 
     async function refreshAllFromSupabase(showFeedback = false) {
@@ -7687,6 +7732,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       appState.tokens = [];
       appState.bank_soal = [];
       appState.bankSoalSummary = [];
+      appState.bankSoalCount = 0;
       appState.adminSoalLoaded = false;
       appState.adminSoalCount = 0;
       activeAdminMenu = 'overview';
@@ -7706,7 +7752,7 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
         : 0;
       const totalSoalCount = appState.adminSoalLoaded
         ? store.questions.length
-        : Math.max(Number(appState.adminSoalCount || 0), summaryTotal, store.questions.length);
+        : Math.max(Number(appState.bankSoalCount || appState.adminSoalCount || 0), summaryTotal, store.questions.length);
 
       document.getElementById('adm-stat-users').textContent = store.users.length;
       document.getElementById('adm-stat-users-sub').textContent = store.users.length;
@@ -7962,18 +8008,15 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     }
 
     async function fetchFreshPackageQuotaState(pkgId) {
-      if (db && pkgId) {
+      if (store.isAdmin && db && pkgId) {
         try {
-          const { data, error } = await db
-            .from('bank_soal')
-            .select('id, subtes, paket_id')
-            .eq('paket_id', pkgId);
-          if (!error && Array.isArray(data)) {
-            return getPackageQuotaState(pkgId, data);
+          if (!appState.adminSoalLoaded && (!Array.isArray(appState.bankSoalSummary) || appState.bankSoalSummary.length === 0)) {
+            await loadAdminAllDataViaRpc(null, false);
           }
         } catch (err) {
-          // Fallback ke state memori jika offline/gagal query
+          // Fallback ke state memori jika gagal sinkronisasi summary
         }
+        return getPackageQuotaState(pkgId);
       }
       return getPackageQuotaState(pkgId);
     }
@@ -8089,24 +8132,36 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       setButtonLoading(btn, true, 'Memangkas soal...', false);
 
       try {
+        const adminPin = getAdminSessionPin();
+        if (!adminPin) {
+          throw new Error('Sesi PIN Admin tidak ditemukan. Silakan login ulang sebagai Admin.');
+        }
+
         const pkg = store.packages.find(p => p.id === activeAdminBankPkg);
         const k = getKuotaPaket(pkg);
 
-        // Ambil seluruh soal paket ini dari Supabase, urut paling baru dulu (created_at DESC)
-        const { data: rows, error: fetchErr } = await db
-          .from('bank_soal')
-          .select('id, subtes, created_at')
-          .eq('paket_id', activeAdminBankPkg)
-          .order('created_at', { ascending: false });
+        // Pastikan seluruh daftar soal terbaru dimuat via RPC admin_get_all_data
+        const loadRes = await loadAdminAllDataViaRpc(adminPin, true);
+        if (!loadRes || loadRes.ok !== true) {
+          throw new Error(loadRes?.pesan || loadRes?.error || 'Gagal memuat daftar soal terbaru dari server.');
+        }
 
-        if (fetchErr) throw fetchErr;
+        const targetCanon = normalizeCanonicalPaketId(activeAdminBankPkg);
+        const pkgRows = (store.questions || [])
+          .filter(q => normalizeCanonicalPaketId(q.pkgId) === targetCanon)
+          .sort((a, b) => {
+            const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            if (tb !== ta) return tb - ta;
+            return String(b.id).localeCompare(String(a.id), 'id', { numeric: true });
+          });
 
         const limits = { TWK: k.twk, TIU: k.tiu, TKP: k.tkp };
         const idsToDelete = [];
         const trimmedBySub = [];
 
         for (const sub of ['TWK', 'TIU', 'TKP']) {
-          const subRows = (rows || []).filter(r => normalizeSubtes(r) === sub);
+          const subRows = pkgRows.filter(r => normalizeSubtes(r) === sub);
           const excess = subRows.length - limits[sub];
           if (excess > 0) {
             const newestExcessIds = subRows.slice(0, excess).map(r => r.id);
@@ -8121,22 +8176,23 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           return;
         }
 
-        const { error: delErr } = await db
-          .from('bank_soal')
-          .delete()
-          .in('id', idsToDelete);
-
-        if (delErr) throw delErr;
-
-        const deleteSet = new Set(idsToDelete.map(String));
-        store.questions = store.questions.filter(q => !deleteSet.has(String(q.id)));
-        rebuildBankSoalSummaryFromQuestions();
-
-        closeModal('modal-trim-excess');
-        renderAdminWorkspace();
-        if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
-          renderBankPreviewModal();
+        let lastRpcRes = null;
+        for (const delId of idsToDelete) {
+          const { data, error } = await db.rpc('admin_kelola_data', {
+            p_pin: adminPin,
+            p_aksi: 'hapus_soal',
+            p_payload: { id: delId, paket_id: activeAdminBankPkg }
+          });
+          if (error) throw error;
+          const res = Array.isArray(data) ? data[0] : data;
+          if (!res || res.ok !== true) {
+            throw new Error((res && (res.pesan || res.error || res.message)) || `Gagal menghapus soal ID ${delId}.`);
+          }
+          lastRpcRes = res;
         }
+
+        await applyAdminSoalMutationResult(lastRpcRes, adminPin);
+        closeModal('modal-trim-excess');
         showToast(`Berhasil memangkas ${idsToDelete.length} kelebihan soal (${trimmedBySub.join(', ')}). Kuota kini pas!`);
       } catch (err) {
         console.error('Trim excess questions error:', err);
@@ -8796,20 +8852,27 @@ Keluarkan HANYA JSON valid dengan format persis:
       }));
 
       try {
-        const { data: inserted, error } = await db
-          .from('bank_soal')
-          .insert(rows)
-          .select();
+        const adminPin = getAdminSessionPin();
+        if (!adminPin) {
+          throw new Error('Sesi PIN Admin tidak ditemukan. Silakan login ulang sebagai Admin.');
+        }
+
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: 'import_soal',
+          p_payload: { rows }
+        });
 
         if (error) throw error;
-        if (Array.isArray(inserted)) {
-          store.questions.push(...inserted.map(mapQuestionRow));
-          rebuildBankSoalSummaryFromQuestions();
+        const rpcRes = Array.isArray(data) ? data[0] : data;
+        if (!rpcRes || rpcRes.ok !== true) {
+          throw new Error((rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message)) || 'Gagal menyimpan soal AI ke Supabase.');
         }
 
         pendingAiPreviewQuestions = [];
         document.getElementById('ai-preview-box').classList.add('hidden');
-        renderAdminWorkspace();
+        await applyAdminSoalMutationResult(rpcRes, adminPin);
+
         if (rejectedCount > 0) {
           showToast(`${rows.length} soal AI disimpan, ${rejectedCount} soal ditolak karena melebihi sisa kuota.`);
         } else {
@@ -9118,18 +9181,24 @@ Keluarkan HANYA JSON valid dengan format persis:
           return;
         }
 
-        const { data: inserted, error } = await db
-          .from('bank_soal')
-          .insert(allowedRows)
-          .select();
-
-        if (error) throw error;
-        if (Array.isArray(inserted)) {
-          store.questions.push(...inserted.map(mapQuestionRow));
-          rebuildBankSoalSummaryFromQuestions();
+        const adminPin = getAdminSessionPin();
+        if (!adminPin) {
+          throw new Error('Sesi PIN Admin tidak ditemukan. Silakan keluar lalu login ulang sebagai Admin.');
         }
 
-        renderAdminWorkspace();
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: 'import_soal',
+          p_payload: { rows: allowedRows }
+        });
+
+        if (error) throw error;
+        const rpcRes = Array.isArray(data) ? data[0] : data;
+        if (!rpcRes || rpcRes.ok !== true) {
+          throw new Error((rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message)) || 'Gagal menyimpan hasil impor soal ke Supabase.');
+        }
+
+        await applyAdminSoalMutationResult(rpcRes, adminPin);
 
         if (rejectedTotal > 0) {
           const msg = `Ringkasan Impor (${file.name}): ${allowedRows.length} soal berhasil masuk (${acceptedDetail}) • ${rejectedTotal} soal ditolak karena kuota penuh (${rejectedDetail}).`;
@@ -9149,7 +9218,13 @@ Keluarkan HANYA JSON valid dengan format persis:
         }
       } catch (err) {
         console.error('Import file error:', err);
-        showToast('Gagal mengimpor file: ' + (err.message || err));
+        const errMsg = err?.message || String(err);
+        if (summaryBox) {
+          summaryBox.className = 'p-3.5 rounded-xl text-xs leading-relaxed bg-[#FFF1F2] border border-[#FECDD3] text-[#F43F5E] font-semibold';
+          summaryBox.textContent = `Gagal mengimpor file: ${errMsg}`;
+          summaryBox.classList.remove('hidden');
+        }
+        showToast('Gagal mengimpor file: ' + errMsg);
       } finally {
         e.target.value = '';
       }
@@ -9557,45 +9632,51 @@ Keluarkan HANYA JSON valid dengan format persis:
           pembahasan: rawExp || '-'
         };
 
+        const adminPin = getAdminSessionPin();
+        if (!adminPin) {
+          throw new Error('Sesi PIN Admin tidak ditemukan. Silakan keluar lalu login ulang sebagai Admin.');
+        }
+
         if (editId) {
-          const { data: updated, error } = await db
-            .from('bank_soal')
-            .update(payload)
-            .eq('id', editId)
-            .select()
-            .single();
+          const { data, error } = await db.rpc('admin_kelola_data', {
+            p_pin: adminPin,
+            p_aksi: 'edit_soal',
+            p_payload: {
+              row: {
+                id: editId,
+                ...payload
+              }
+            }
+          });
 
           if (error) throw error;
-
-          const mapped = mapQuestionRow(updated);
-          const idx = store.questions.findIndex(item => item.id === editId);
-          if (idx >= 0) store.questions[idx] = mapped;
-          syncAppStatePengaturan();
-
-          closeModal('modal-add-question');
-          renderAdminWorkspace();
-          if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
-            renderBankPreviewModal();
+          const rpcRes = Array.isArray(data) ? data[0] : data;
+          if (!rpcRes || rpcRes.ok !== true) {
+            throw new Error((rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message)) || 'Gagal menyimpan perubahan soal.');
           }
+
+          await applyAdminSoalMutationResult(rpcRes, adminPin);
+          closeModal('modal-add-question');
           showToast('Perubahan soal berhasil disimpan ke Supabase.');
         } else {
-          const { data: inserted, error } = await db
-            .from('bank_soal')
-            .insert([payload])
-            .select()
-            .single();
+          const { data, error } = await db.rpc('admin_kelola_data', {
+            p_pin: adminPin,
+            p_aksi: 'import_soal',
+            p_payload: {
+              rows: [payload]
+            }
+          });
 
           if (error) throw error;
+          const rpcRes = Array.isArray(data) ? data[0] : data;
+          if (!rpcRes || rpcRes.ok !== true) {
+            throw new Error((rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message)) || 'Gagal menambahkan soal baru.');
+          }
 
-          store.questions.push(mapQuestionRow(inserted));
-          syncAppStatePengaturan();
+          await applyAdminSoalMutationResult(rpcRes, adminPin);
           e.target.reset();
           clearQuestionImage();
           closeModal('modal-add-question');
-          renderAdminWorkspace();
-          if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
-            renderBankPreviewModal();
-          }
           showToast('Butir soal baru berhasil disimpan ke Supabase!');
         }
       } catch (err) {
@@ -9614,16 +9695,31 @@ Keluarkan HANYA JSON valid dengan format persis:
     async function deleteAdminQuestion(qId) {
       if (!db) return;
       try {
-        const { error } = await db.from('bank_soal').delete().eq('id', qId);
-        if (error) throw error;
-        store.questions = store.questions.filter(q => q.id !== qId);
-        rebuildBankSoalSummaryFromQuestions();
-        renderAdminWorkspace();
-        if (!document.getElementById('modal-preview-questions').classList.contains('hidden')) {
-          renderBankPreviewModal();
+        const adminPin = getAdminSessionPin();
+        if (!adminPin) {
+          throw new Error('Sesi PIN Admin tidak ditemukan. Silakan keluar lalu login ulang sebagai Admin.');
         }
+        const targetQ = (store.questions || []).find(q => String(q.id) === String(qId));
+        const paketId = targetQ?.pkgId || activeAdminBankPkg || null;
+
+        const { data, error } = await db.rpc('admin_kelola_data', {
+          p_pin: adminPin,
+          p_aksi: 'hapus_soal',
+          p_payload: {
+            id: qId,
+            paket_id: paketId
+          }
+        });
+        if (error) throw error;
+        const rpcRes = Array.isArray(data) ? data[0] : data;
+        if (!rpcRes || rpcRes.ok !== true) {
+          throw new Error((rpcRes && (rpcRes.pesan || rpcRes.error || rpcRes.message)) || 'Gagal menghapus soal dari Supabase.');
+        }
+
+        await applyAdminSoalMutationResult(rpcRes, adminPin);
         showToast('Soal berhasil dihapus dari Supabase.');
       } catch (err) {
+        console.error('Delete question error:', err);
         showToast('Gagal menghapus soal: ' + (err.message || err));
       }
     }

@@ -926,20 +926,20 @@
               <div id="exam-options-container" class="flex flex-col space-y-1.5 lg:space-y-2"></div>
             </div>
 
-            <!-- Bar Navigasi Bawah Khusus Laptop (lg+, shrink-0) -->
-            <div class="hidden lg:flex shrink-0 pt-2.5 mt-2 border-t border-slate-100 items-center justify-between gap-2">
-              <button type="button" onclick="prevExamQuestion()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
+            <!-- Bar Navigasi Bawah Khusus Laptop (lg+, shrink-0, tombol lebih besar & ergonomis) -->
+            <div class="hidden lg:flex shrink-0 pt-2.5 pb-1.5 mt-2 border-t border-slate-100 items-center justify-between gap-2">
+              <button type="button" onclick="prevExamQuestion()" class="min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition">
                 <span>← Sebelumnya</span>
               </button>
 
               <div class="flex items-center gap-2">
-                <button id="exam-btn-flag-desktop" type="button" onclick="toggleFlagCurrentQuestion()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition">
+                <button id="exam-btn-flag-desktop" type="button" onclick="toggleFlagCurrentQuestion()" class="min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition">
                   Ragu-ragu
                 </button>
-                <button id="exam-btn-skip" type="button" onclick="skipExamQuestion()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-[#F8FAFC] border border-slate-200 hover:text-[#0F172A] transition">
+                <button id="exam-btn-skip" type="button" onclick="skipExamQuestion()" class="min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 bg-[#F8FAFC] border border-slate-200 hover:text-[#0F172A] transition">
                   Lewati
                 </button>
-                <button id="exam-btn-next" type="button" onclick="saveAndNextExamQuestion()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition">
+                <button id="exam-btn-next" type="button" onclick="saveAndNextExamQuestion()" class="min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition">
                   <span>Selanjutnya →</span>
                 </button>
               </div>
@@ -988,18 +988,18 @@
           </div>
         </aside>
 
-        <!-- Bar Navigasi Bawah Tipis Khusus HP (< lg) -->
-        <div class="lg:hidden shrink-0 bg-white border-t border-slate-200 py-1.5 px-2.5 flex items-center justify-between gap-1.5">
-          <button type="button" onclick="prevExamQuestion()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 shrink-0 transition">
+        <!-- Bar Navigasi Bawah Khusus HP (< lg): lebih besar (min-h 44px) & dinaikkan dari tepi bawah layar -->
+        <div class="lg:hidden shrink-0 bg-white border-t border-slate-200 px-3 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] mb-1 flex items-center justify-between gap-1.5">
+          <button type="button" onclick="prevExamQuestion()" class="min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#0F172A] bg-white border border-slate-200 hover:bg-slate-50 shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition">
             ← Sebelumnya
           </button>
-          <button id="exam-btn-flag-mobile" type="button" onclick="toggleFlagCurrentQuestion()" class="px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 transition">
+          <button id="exam-btn-flag-mobile" type="button" onclick="toggleFlagCurrentQuestion()" class="min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition">
             Ragu
           </button>
-          <button id="exam-mobile-nav-trigger" type="button" onclick="toggleExamNavDrawer(true)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 truncate text-center transition">
-            Daftar Soal
+          <button id="exam-mobile-nav-trigger" type="button" onclick="toggleExamNavDrawer(true)" class="flex-1 min-w-0 min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 truncate inline-flex items-center justify-center text-center leading-tight transition">
+            Daftar Soal (1/1)
           </button>
-          <button id="exam-btn-next-mobile" type="button" onclick="saveAndNextExamQuestion()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition">
+          <button id="exam-btn-next-mobile" type="button" onclick="saveAndNextExamQuestion()" class="min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition">
             Selanjutnya →
           </button>
         </div>
@@ -7603,39 +7603,40 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
     const EXAM_TYPOGRAPHY_LEVELS = {
       1: {
         level: 1,
-        promptClass: 'text-[15px] lg:text-[17px] leading-relaxed mb-3.5',
-        optionTextClass: 'text-[13.5px] lg:text-[15px] leading-normal',
+        promptClass: 'text-[15.5px] sm:text-[16px] lg:text-[17px] leading-[1.65] [word-spacing:0.045em] tracking-normal mb-3',
+        optionTextClass: 'text-[14px] sm:text-[14.5px] lg:text-[15px] leading-[1.55] [word-spacing:0.035em] tracking-normal',
         optionPadClass: 'py-2.5 px-3 lg:py-3 lg:px-4',
-        optionGapClass: 'space-y-2 lg:space-y-2.5',
+        optionGapClass: 'space-y-2.5',
         badgeSizeClass: 'w-7 h-7 text-xs'
       },
       2: {
         level: 2,
-        promptClass: 'text-[13.5px] lg:text-[15.5px] leading-snug mb-2.5',
-        optionTextClass: 'text-[12.5px] lg:text-[14px] leading-snug',
+        promptClass: 'text-[14px] lg:text-[15.5px] leading-[1.55] [word-spacing:0.04em] mb-2.5',
+        optionTextClass: 'text-[13px] lg:text-[14px] leading-[1.45] [word-spacing:0.03em]',
         optionPadClass: 'py-2 px-2.5 lg:py-2.5 lg:px-3.5',
-        optionGapClass: 'space-y-1.5 lg:space-y-2',
+        optionGapClass: 'space-y-2',
         badgeSizeClass: 'w-6 h-6 text-xs'
       },
       3: {
         level: 3,
-        promptClass: 'text-[12px] lg:text-[14px] leading-snug mb-2',
-        optionTextClass: 'text-[11.5px] lg:text-[13px] leading-tight',
+        promptClass: 'text-[13px] lg:text-[14px] leading-[1.45] [word-spacing:0.03em] mb-2',
+        optionTextClass: 'text-[12px] lg:text-[13px] leading-[1.4] [word-spacing:0.025em]',
         optionPadClass: 'py-1.5 px-2.5 lg:py-1.5 lg:px-3',
-        optionGapClass: 'space-y-1 lg:space-y-1.5',
+        optionGapClass: 'space-y-1.5',
         badgeSizeClass: 'w-6 h-6 text-[11px]'
       },
       4: {
         level: 4,
-        promptClass: 'text-[11px] lg:text-[13px] leading-tight mb-1.5',
-        optionTextClass: 'text-[10.5px] lg:text-[12px] leading-tight',
-        optionPadClass: 'py-1 px-2 lg:py-1.5 lg:px-2.5',
+        promptClass: 'text-[12px] lg:text-[13px] leading-[1.38] [word-spacing:0.02em] mb-1.5',
+        optionTextClass: 'text-[11px] lg:text-[12px] leading-[1.35] [word-spacing:0.02em]',
+        optionPadClass: 'py-1.5 px-2 lg:py-1.5 lg:px-2.5',
         optionGapClass: 'space-y-1',
         badgeSizeClass: 'w-5 h-5 text-[10px]'
       }
     };
 
     let examAutoScaleRafId = null;
+    let currentExamTypographyLevel = 1;
 
     function getAdaptiveQuestionTypography(q) {
       const promptStr = String(q?.prompt || '').trim();
@@ -7647,9 +7648,9 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const totalChars = (promptStr + opsiA + opsiB + opsiC + opsiD + opsiE).length;
 
       let level = 1;
-      if (totalChars > 700) level = 4;
-      else if (totalChars > 480) level = 3;
-      else if (totalChars > 280) level = 2;
+      if (totalChars > 1000) level = 4;
+      else if (totalChars > 800) level = 3;
+      else if (totalChars > 620) level = 2;
 
       return {
         totalChars,
@@ -7657,15 +7658,19 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       };
     }
 
-    function applyExamCardTypographyLevel(level) {
-      const cfg = EXAM_TYPOGRAPHY_LEVELS[Math.min(4, Math.max(1, Number(level) || 1))];
+    function applyExamCardTypographyLevel(level, fillRemainingSpace = false) {
+      const clamped = Math.min(4, Math.max(1, Number(level) || 1));
+      currentExamTypographyLevel = clamped;
+      const cfg = EXAM_TYPOGRAPHY_LEVELS[clamped];
       const promptEl = document.getElementById('exam-q-prompt');
       if (promptEl && !promptEl.classList.contains('hidden')) {
         promptEl.className = `font-medium text-[#0F172A] whitespace-pre-line ${cfg.promptClass}`;
       }
       const optContainer = document.getElementById('exam-options-container');
       if (optContainer && optContainer.dataset.fullImage !== '1') {
-        optContainer.className = `flex flex-col ${cfg.optionGapClass}`;
+        optContainer.className = fillRemainingSpace
+          ? 'flex-1 flex flex-col justify-between gap-1.5'
+          : `flex flex-col ${cfg.optionGapClass}`;
         optContainer.querySelectorAll('.exam-opt-btn').forEach(btn => {
           const isSelected = btn.dataset.selected === '1';
           btn.className = `exam-opt-btn w-full text-left ${cfg.optionPadClass} rounded-xl border transition flex items-center justify-between gap-2.5 ${
@@ -7696,16 +7701,38 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
           examAutoScaleRafId = null;
           if (!examSession.active || examSession.viewMode !== 'active') return;
           const cardBody = document.getElementById('exam-card-body');
-          if (!cardBody) return;
-          if (cardBody.scrollHeight > cardBody.clientHeight + 2 && currentLevel < 4) {
+          const optContainer = document.getElementById('exam-options-container');
+          if (!cardBody || !optContainer || optContainer.dataset.fullImage === '1') return;
+
+          // Pastikan pengukuran tinggi awal menggunakan susunan rapat alami (bukan flex-1)
+          const cfg = EXAM_TYPOGRAPHY_LEVELS[currentLevel] || EXAM_TYPOGRAPHY_LEVELS[4];
+          if (optContainer.classList.contains('justify-between')) {
+            optContainer.className = `flex flex-col ${cfg.optionGapClass}`;
+          }
+
+          if (cardBody.scrollHeight > cardBody.clientHeight && currentLevel < 4) {
             const nextLevel = currentLevel + 1;
-            applyExamCardTypographyLevel(nextLevel);
+            applyExamCardTypographyLevel(nextLevel, false);
             stepCheck(nextLevel);
+          } else if (cardBody.scrollHeight < cardBody.clientHeight - 20) {
+            // Masih tersisa ruang vertikal di bawah opsi E: sebarkan jarak 5 kartu opsi secara merata
+            optContainer.className = 'flex-1 flex flex-col justify-between gap-1.5';
           }
         });
       };
       stepCheck(startLevel);
     }
+
+    window.addEventListener('resize', () => {
+      if (examSession.active && examSession.viewMode === 'active') {
+        const q = examSession.questions[examSession.currentIndex];
+        if (q && !q.isFullImage) {
+          const typo = getAdaptiveQuestionTypography(q);
+          applyExamCardTypographyLevel(typo.level, false);
+          scheduleExamCardOverflowScaleCheck(typo.level);
+        }
+      }
+    });
 
     function toggleFlagCurrentQuestion() {
       const q = examSession.questions[examSession.currentIndex];
@@ -7840,14 +7867,14 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const flagMobileBtn = document.getElementById('exam-btn-flag-mobile');
       if (flagDesktopBtn) {
         flagDesktopBtn.className = isFlaggedCurrent
-          ? 'px-3.5 py-2 rounded-xl text-xs font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] transition'
-          : 'px-3.5 py-2 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition';
+          ? 'min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] transition'
+          : 'min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#F43F5E] transition';
         flagDesktopBtn.textContent = isFlaggedCurrent ? 'Ragu-ragu • Aktif' : 'Ragu-ragu';
       }
       if (flagMobileBtn) {
         flagMobileBtn.className = isFlaggedCurrent
-          ? 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] shrink-0 transition'
-          : 'px-2 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 transition';
+          ? 'min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#F43F5E] bg-[#FFF1F2] border border-[#F43F5E] shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition'
+          : 'min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition';
       }
 
       document.getElementById('exam-number-grid').innerHTML = list.map((item, i) => {
@@ -7879,19 +7906,19 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
       if (btnNext) {
         if (isLastQuestion) {
-          btnNext.className = 'px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center gap-1.5 transition';
+          btnNext.className = 'min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] inline-flex items-center justify-center gap-1.5 transition';
           btnNext.textContent = 'Selesai Ujian';
         } else {
-          btnNext.className = 'px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center gap-1.5 transition';
+          btnNext.className = 'min-h-[42px] py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-[#0F172A] hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition';
           btnNext.textContent = 'Selanjutnya →';
         }
       }
       if (btnNextMobile) {
         if (isLastQuestion) {
-          btnNextMobile.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#F43F5E] hover:bg-[#E11D48] shrink-0 transition';
+          btnNextMobile.className = 'min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-white bg-[#F43F5E] hover:bg-[#E11D48] shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition';
           btnNextMobile.textContent = 'Selesai';
         } else {
-          btnNextMobile.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 transition';
+          btnNextMobile.className = 'min-h-[44px] py-2.5 px-2.5 rounded-xl text-[12px] sm:text-[13px] font-semibold text-white bg-[#0F172A] hover:bg-slate-800 shrink-0 inline-flex items-center justify-center leading-tight whitespace-nowrap transition';
           btnNextMobile.textContent = 'Selanjutnya →';
         }
       }
@@ -9072,14 +9099,68 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       }
     }
 
+    async function callAdminKelolaPaketTo(aksi, dataPayload) {
+      if (!db) throw new Error('Koneksi Supabase belum siap.');
+      const currentAdminPin = String(getAdminSessionPin() || store.settings.adminPassword || '').trim();
+      if (!currentAdminPin) {
+        throw new Error('Sesi PIN Admin tidak ditemukan. Silakan keluar lalu login ulang sebagai Admin.');
+      }
+
+      const { data, error } = await db.rpc('admin_kelola_paket_to', {
+        p_pin: currentAdminPin,
+        p_aksi: aksi,
+        p_data: dataPayload
+      });
+
+      const rpcRes = Array.isArray(data) ? data[0] : data;
+      if (error || !rpcRes?.ok) {
+        throw new Error(rpcRes?.pesan || rpcRes?.error || rpcRes?.message || error?.message || 'Gagal memproses pengelolaan Paket TO.');
+      }
+      return rpcRes;
+    }
+
+    async function reloadAdminPackagesList(preferredActiveId = null) {
+      if (!db) return;
+      try {
+        const { data: pkgRows, error: pkgErr } = await db
+          .from('paket_to')
+          .select('*')
+          .order('created_at', { ascending: true });
+        if (!pkgErr && Array.isArray(pkgRows)) {
+          store.packages = pkgRows.map(mapPackageRow).sort((a, b) => {
+            if (a.free !== b.free) return a.free ? -1 : 1;
+            return String(a.id).localeCompare(String(b.id), 'id', { numeric: true });
+          });
+          ensureDefaultBundlesList();
+          if (preferredActiveId && store.packages.some(p => p.id === preferredActiveId)) {
+            activeAdminBankPkg = preferredActiveId;
+          } else if (!activeAdminBankPkg || !store.packages.some(p => p.id === activeAdminBankPkg)) {
+            activeAdminBankPkg = store.packages[0]?.id || '';
+          }
+          syncAppStatePengaturan();
+          return;
+        }
+      } catch (e) {}
+
+      const pin = getAdminSessionPin();
+      if (pin) {
+        await loadAdminAllDataViaRpc(pin, Boolean(appState.adminSoalLoaded));
+        if (preferredActiveId && store.packages.some(p => p.id === preferredActiveId)) {
+          activeAdminBankPkg = preferredActiveId;
+        }
+      }
+    }
+
     async function togglePackageComingSoon(pkgId) {
       const pkg = store.packages.find(p => p.id === pkgId);
       if (!pkg) return;
 
-      const nextState = !pkg.comingSoon;
-      pkg.comingSoon = nextState;
+      const prevState = Boolean(pkg.comingSoon);
+      const nextState = !prevState;
+      const prevIds = Array.isArray(store.settings.comingSoonIds) ? [...store.settings.comingSoonIds] : [];
 
-      const idSet = new Set((store.settings.comingSoonIds || []).map(String));
+      pkg.comingSoon = nextState;
+      const idSet = new Set(prevIds.map(String));
       if (nextState) idSet.add(String(pkgId));
       else idSet.delete(String(pkgId));
       store.settings.comingSoonIds = Array.from(idSet);
@@ -9087,14 +9168,21 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
 
       if (db) {
         try {
-          await db.from('settings').upsert(
-            [{ key: 'COMING_SOON_PACKAGES', value: JSON.stringify(store.settings.comingSoonIds) }],
-            { onConflict: 'key' }
-          );
+          await callAdminKelolaPaketTo('edit', {
+            coming_soon: nextState,
+            _target_id: pkgId
+          });
           try {
-            await db.from('paket_to').update({ coming_soon: nextState }).eq('id', pkgId);
-          } catch (optColErr) {}
+            await db.from('settings').upsert(
+              [{ key: 'COMING_SOON_PACKAGES', value: JSON.stringify(store.settings.comingSoonIds) }],
+              { onConflict: 'key' }
+            );
+          } catch (kvErr) {}
+          await reloadAdminPackagesList(activeAdminBankPkg);
         } catch (err) {
+          pkg.comingSoon = prevState;
+          store.settings.comingSoonIds = prevIds;
+          syncAppStatePengaturan();
           console.error('Toggle Coming Soon error:', err);
           showToast('Gagal menyimpan status Coming Soon ke Supabase: ' + (err.message || err));
           return;
@@ -9394,47 +9482,85 @@ Mohon bantuannya untuk proses reset kata sandi. Terima kasih.`;
       const tkpTarget = totalTarget === 110 ? 45 : Math.max(1, totalTarget - twkTarget - tiuTarget);
 
       try {
-        const { data: inserted, error } = await db
-          .from('paket_to')
-          .insert([{
-            id: newId,
-            nama_paket: name,
-            kategori: 'SKD Lengkap',
-            durasi_menit: durationMin,
-            kuota_twk: twkTarget,
-            kuota_tiu: tiuTarget,
-            kuota_tkp: tkpTarget,
-            gratis: false
-          }])
-          .select()
-          .single();
+        const payloadPaket = {
+          id: newId,
+          nama_paket: name,
+          kategori: 'SKD Lengkap',
+          durasi_menit: durationMin,
+          kuota_twk: twkTarget,
+          kuota_tiu: tiuTarget,
+          kuota_tkp: tkpTarget,
+          gratis: false,
+          coming_soon: isComingSoon
+        };
 
-        if (error) throw error;
+        const rpcRes = await callAdminKelolaPaketTo('tambah', payloadPaket);
+        const createdId = String(rpcRes?.data?.id || rpcRes?.paket?.id || rpcRes?.id || newId);
 
         if (isComingSoon) {
           const idSet = new Set((store.settings.comingSoonIds || []).map(String));
-          idSet.add(String(inserted.id));
+          idSet.add(createdId);
           store.settings.comingSoonIds = Array.from(idSet);
-          await db.from('settings').upsert(
-            [{ key: 'COMING_SOON_PACKAGES', value: JSON.stringify(store.settings.comingSoonIds) }],
-            { onConflict: 'key' }
-          );
+          try {
+            await db.from('settings').upsert(
+              [{ key: 'COMING_SOON_PACKAGES', value: JSON.stringify(store.settings.comingSoonIds) }],
+              { onConflict: 'key' }
+            );
+          } catch (kvErr) {}
         }
 
-        const mapped = mapPackageRow(inserted);
-        if (short) mapped.short = short;
-        mapped.comingSoon = isComingSoon;
-        store.packages.push(mapped);
-        activeAdminBankPkg = mapped.id;
+        await reloadAdminPackagesList(createdId);
+        const createdPkg = store.packages.find(p => p.id === createdId);
+        if (createdPkg) {
+          if (short) createdPkg.short = short;
+          createdPkg.comingSoon = isComingSoon;
+        }
         syncAppStatePengaturan();
 
         closeModal('modal-add-package');
         renderAdminWorkspace();
         renderLandingPackages();
-        showToast(`Paket "${name}" (${twkTarget} TWK, ${tiuTarget} TIU, ${tkpTarget} TKP) tersimpan ke Supabase.`);
+        showToast(rpcRes?.pesan || `Paket "${name}" (${twkTarget} TWK, ${tiuTarget} TIU, ${tkpTarget} TKP) tersimpan ke Supabase.`);
       } catch (err) {
         console.error('Add package error:', err);
         showToast('Gagal menambah paket TO: ' + (err.message || err));
+      }
+    }
+
+    async function editAdminPackage(targetId, payloadPaket) {
+      if (!db || !targetId) return false;
+      try {
+        const rpcRes = await callAdminKelolaPaketTo('edit', {
+          ...payloadPaket,
+          _target_id: targetId
+        });
+        await reloadAdminPackagesList(targetId);
+        renderAdminWorkspace();
+        renderLandingPackages();
+        showToast(rpcRes?.pesan || 'Perubahan Paket TO berhasil disimpan.');
+        return true;
+      } catch (err) {
+        console.error('Edit package error:', err);
+        showToast('Gagal mengubah paket TO: ' + (err.message || err));
+        return false;
+      }
+    }
+
+    async function deleteAdminPackage(targetId) {
+      if (!db || !targetId) return false;
+      try {
+        const rpcRes = await callAdminKelolaPaketTo('hapus', {
+          _target_id: targetId
+        });
+        await reloadAdminPackagesList();
+        renderAdminWorkspace();
+        renderLandingPackages();
+        showToast(rpcRes?.pesan || 'Paket TO berhasil dihapus.');
+        return true;
+      } catch (err) {
+        console.error('Delete package error:', err);
+        showToast('Gagal menghapus paket TO: ' + (err.message || err));
+        return false;
       }
     }
 
